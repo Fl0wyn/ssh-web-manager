@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["ssh2", "cpu-features"],
+  output: "export",
+  images: { unoptimized: true },
 };
 
 export default nextConfig;

@@ -81,7 +81,7 @@ export function HostList({
                   <button
                     onClick={() => handleClick(host.name)}
                     onContextMenu={(e) => handleContextMenu(e, host.name)}
-                    className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+                    className="relative flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:scale-y-0 before:rounded-full before:bg-primary before:transition-transform hover:bg-accent hover:text-accent-foreground hover:before:scale-y-100"
                   >
                     <span className="shrink-0 text-sm leading-none">
                       {mode === "explorer" ? "📁" : "🖥️"}

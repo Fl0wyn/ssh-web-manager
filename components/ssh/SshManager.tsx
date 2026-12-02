@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { HostList, type HostListMode } from "@/components/ssh/HostList";
 import { ConfigEditorDialog } from "@/components/ssh/ConfigEditorDialog";
@@ -29,7 +29,7 @@ export function SshManager({ hosts: initialHosts }: SshManagerProps) {
   const [hosts, setHosts] = useState(initialHosts);
   const [openSignal, setOpenSignal] = useState<{
     hostAlias: string;
-    kind: "terminal" | "explorer" | "dashboard";
+    kind: "terminal" | "explorer";
     credentials?: SftpPasswordCredentials;
     token: number;
   } | null>(null);
@@ -41,6 +41,13 @@ export function SshManager({ hosts: initialHosts }: SshManagerProps) {
   const { history, recordConnectionStart, updateConnectionStatus, clearHistory } =
     useHistory();
   const hostAliases = useMemo(() => hosts.map((h) => h.name), [hosts]);
+
+  useEffect(() => {
+    fetch("/api/ssh/hosts")
+      .then((res) => res.json())
+      .then(setHosts)
+      .catch(() => {});
+  }, []);
 
   function handleOpenSession(hostAlias: string) {
     tokenRef.current += 1;
@@ -97,7 +104,7 @@ export function SshManager({ hosts: initialHosts }: SshManagerProps) {
             className={cn(
               "rounded-sm px-3 py-1 text-xs font-medium transition-colors",
               listMode === "terminal"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-primary text-primary-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -108,7 +115,7 @@ export function SshManager({ hosts: initialHosts }: SshManagerProps) {
             className={cn(
               "rounded-sm px-3 py-1 text-xs font-medium transition-colors",
               listMode === "explorer"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-primary text-primary-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -141,7 +148,7 @@ export function SshManager({ hosts: initialHosts }: SshManagerProps) {
             Historique
           </Button>
           <Button
-            variant="outline"
+            variant="default"
             size="sm"
             onClick={() => setSftpConnectOpen(true)}
           >

@@ -16,3 +16,9 @@ pnpm-workspace.yaml
 
 # lanceur .exe compile (genere via launcher/build.ps1)
 /SSH-Web-Manager.exe
+
+# build desktop (Wails) : export Next.js statique + binaire compile
+/out
+/desktop/out
+/desktop/build/bin
+.env.production.local
