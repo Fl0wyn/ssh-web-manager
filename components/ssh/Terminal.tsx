@@ -11,6 +11,7 @@ export type ConnectionStatus = "connecting" | "connected" | "disconnected" | "er
 interface TerminalProps {
   hostAlias: string;
   active: boolean;
+  focused?: boolean;
   onStatusChange: (status: ConnectionStatus, errorMessage?: string) => void;
 }
 
@@ -19,7 +20,7 @@ const MIN_FONT_SIZE = 8;
 const MAX_FONT_SIZE = 32;
 const DEFAULT_FONT_SIZE = 14;
 
-export function Terminal({ hostAlias, active, onStatusChange }: TerminalProps) {
+export function Terminal({ hostAlias, active, focused = true, onStatusChange }: TerminalProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<XTerm | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
@@ -204,11 +205,15 @@ export function Terminal({ hostAlias, active, onStatusChange }: TerminalProps) {
       const container = containerRef.current;
       if (container && container.clientWidth > 0 && container.clientHeight > 0) {
         fitRef.current?.fit();
-        termRef.current?.focus();
       }
     });
     return () => cancelAnimationFrame(rafId);
   }, [active]);
+
+  useEffect(() => {
+    if (!active || !focused) return;
+    termRef.current?.focus();
+  }, [active, focused]);
 
   return (
     <div

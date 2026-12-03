@@ -14,6 +14,10 @@ interface HostListProps {
   onOpenSession: (hostAlias: string) => void;
   onOpenExternalSession?: (hostAlias: string) => void;
   onOpenExplorer: (hostAlias: string) => void;
+  onOpenKeys: () => void;
+  onOpenConfig: () => void;
+  onOpenHistory: () => void;
+  onOpenSftpConnect: () => void;
 }
 
 export function HostList({
@@ -22,6 +26,10 @@ export function HostList({
   onOpenSession,
   onOpenExternalSession,
   onOpenExplorer,
+  onOpenKeys,
+  onOpenConfig,
+  onOpenHistory,
+  onOpenSftpConnect,
 }: HostListProps) {
   const { isFavorite, toggleFavorite } = useFavorites();
   const [contextMenu, setContextMenu] = useState<{
@@ -68,7 +76,7 @@ export function HostList({
   return (
     <div className="flex min-h-0 flex-col gap-2 border-r bg-card p-2">
       <div className="sidebar-scroll min-h-0 flex-1 overflow-y-auto">
-        <ul className="flex flex-col gap-px">
+        <ul className="flex flex-col gap-1">
           {filtered.map((host, index) => {
             const favorite = isFavorite(host.name);
             const previousWasFavorite =
@@ -81,7 +89,7 @@ export function HostList({
                   <button
                     onClick={() => handleClick(host.name)}
                     onContextMenu={(e) => handleContextMenu(e, host.name)}
-                    className="relative flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:scale-y-0 before:rounded-full before:bg-primary before:transition-transform hover:bg-accent hover:text-accent-foreground hover:before:scale-y-100"
+                    className="relative flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:scale-y-0 before:rounded-full before:bg-primary before:transition-transform hover:bg-accent hover:text-accent-foreground hover:before:scale-y-100"
                   >
                     <span className="shrink-0 text-sm leading-none">
                       {mode === "explorer" ? "📁" : "🖥️"}
@@ -110,6 +118,36 @@ export function HostList({
             </li>
           )}
         </ul>
+      </div>
+      <div className="flex shrink-0 items-center justify-between gap-1 border-t pt-2">
+        <button
+          onClick={onOpenKeys}
+          title="Cles SSH"
+          className="flex size-8 items-center justify-center rounded-md text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+        >
+          <span aria-hidden>🔑</span>
+        </button>
+        <button
+          onClick={onOpenConfig}
+          title="Editer la config"
+          className="flex size-8 items-center justify-center rounded-md text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+        >
+          <span aria-hidden>⚙️</span>
+        </button>
+        <button
+          onClick={onOpenHistory}
+          title="Historique"
+          className="flex size-8 items-center justify-center rounded-md text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+        >
+          <span aria-hidden>🕘</span>
+        </button>
+        <button
+          onClick={onOpenSftpConnect}
+          title="Connexion SFTP"
+          className="flex size-8 items-center justify-center rounded-md text-sm transition-colors hover:bg-primary/10 hover:text-primary"
+        >
+          <span aria-hidden>📁</span>
+        </button>
       </div>
       {contextMenu && (
         <HostContextMenu

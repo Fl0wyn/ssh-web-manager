@@ -17,17 +17,26 @@ interface Session {
   token: number;
 }
 
-interface Pane {
-  id: string;
-  tabIds: string[];
-  activeId: string | null;
-}
+// Arbre de split : une feuille montre au plus une session (jamais démontée
+// tant qu'elle existe), un noeud "split" divise son rectangle en deux selon
+// "dir" à la fraction "ratio".
+type Node =
+  | { type: "leaf"; id: string; sessionId: string | null }
+  | { type: "split"; id: string; dir: "row" | "col"; ratio: number; a: Node; b: Node };
 
-type SplitDir = "horizontal" | "vertical";
+type Edge = "left" | "right" | "top" | "bottom";
 
 type DropTarget =
-  | { kind: "reorder"; paneId: string; index: number }
-  | { kind: "split"; paneId: string; edge: "left" | "right" | "top" | "bottom" };
+  | { kind: "header-reorder"; index: number }
+  | { kind: "leaf-edge"; leafId: string; edge: Edge }
+  | { kind: "leaf-center"; leafId: string };
+
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 interface SessionTabsProps {
   openSignal: {
@@ -45,52 +54,165 @@ interface SessionTabsProps {
   ) => void;
 }
 
-let paneIdCounter = 0;
-function makePane(): Pane {
-  paneIdCounter += 1;
-  return { id: `pane-${paneIdCounter}`, tabIds: [], activeId: null };
+let idCounter = 0;
+function nextId(prefix: string): string {
+  idCounter += 1;
+  return `${prefix}-${idCounter}`;
+}
+
+function makeLeaf(sessionId: string | null = null): Node {
+  return { type: "leaf", id: nextId("leaf"), sessionId };
+}
+
+// --- Opérations pures sur l'arbre --------------------------------------
+
+function findLeaf(node: Node, leafId: string): (Node & { type: "leaf" }) | null {
+  if (node.type === "leaf") return node.id === leafId ? node : null;
+  return findLeaf(node.a, leafId) ?? findLeaf(node.b, leafId);
+}
+
+function findLeafOfSession(node: Node, sessionId: string): (Node & { type: "leaf" }) | null {
+  if (node.type === "leaf") return node.sessionId === sessionId ? node : null;
+  return findLeafOfSession(node.a, sessionId) ?? findLeafOfSession(node.b, sessionId);
+}
+
+function allLeaves(node: Node): (Node & { type: "leaf" })[] {
+  if (node.type === "leaf") return [node];
+  return [...allLeaves(node.a), ...allLeaves(node.b)];
+}
+
+function mapLeaf(node: Node, leafId: string, fn: (leaf: Node & { type: "leaf" }) => Node): Node {
+  if (node.type === "leaf") return node.id === leafId ? fn(node) : node;
+  return { ...node, a: mapLeaf(node.a, leafId, fn), b: mapLeaf(node.b, leafId, fn) };
+}
+
+function setRatio(node: Node, splitId: string, ratio: number): Node {
+  if (node.type === "leaf") return node;
+  if (node.id === splitId) return { ...node, ratio: Math.min(0.9, Math.max(0.1, ratio)) };
+  return { ...node, a: setRatio(node.a, splitId, ratio), b: setRatio(node.b, splitId, ratio) };
+}
+
+// Remplace la feuille leafId par un split (leafId d'un côté, une nouvelle
+// feuille contenant sessionId de l'autre), selon le bord ciblé.
+function splitLeaf(node: Node, leafId: string, edge: Edge, sessionId: string): Node {
+  if (node.type === "leaf") {
+    if (node.id !== leafId) return node;
+    const dir: "row" | "col" = edge === "left" || edge === "right" ? "row" : "col";
+    const newLeaf = makeLeaf(sessionId);
+    const [a, b] = edge === "right" || edge === "bottom" ? [node, newLeaf] : [newLeaf, node];
+    return { type: "split", id: nextId("split"), dir, ratio: 0.5, a, b };
+  }
+  return {
+    ...node,
+    a: splitLeaf(node.a, leafId, edge, sessionId),
+    b: splitLeaf(node.b, leafId, edge, sessionId),
+  };
+}
+
+// Retire une feuille de l'arbre ; son parent "split" est remplacé par le
+// noeud frère (qui garde son propre id, donc son propre sous-arbre intact).
+function removeLeaf(node: Node, leafId: string): Node {
+  if (node.type === "leaf") return node;
+  if (node.a.type === "leaf" && node.a.id === leafId) return node.b;
+  if (node.b.type === "leaf" && node.b.id === leafId) return node.a;
+  return { ...node, a: removeLeaf(node.a, leafId), b: removeLeaf(node.b, leafId) };
+}
+
+function countLeaves(node: Node): number {
+  return node.type === "leaf" ? 1 : countLeaves(node.a) + countLeaves(node.b);
+}
+
+// Rectangles (fractions 0..1 du conteneur) de chaque feuille et split.
+function layout(
+  node: Node,
+  rect: Rect,
+  leafRects: Map<string, Rect>,
+  splitRects: Map<string, { rect: Rect; dir: "row" | "col"; ratio: number }>
+) {
+  if (node.type === "leaf") {
+    leafRects.set(node.id, rect);
+    return;
+  }
+  splitRects.set(node.id, { rect, dir: node.dir, ratio: node.ratio });
+  if (node.dir === "row") {
+    const aRect = { x: rect.x, y: rect.y, w: rect.w * node.ratio, h: rect.h };
+    const bRect = {
+      x: rect.x + rect.w * node.ratio,
+      y: rect.y,
+      w: rect.w * (1 - node.ratio),
+      h: rect.h,
+    };
+    layout(node.a, aRect, leafRects, splitRects);
+    layout(node.b, bRect, leafRects, splitRects);
+  } else {
+    const aRect = { x: rect.x, y: rect.y, w: rect.w, h: rect.h * node.ratio };
+    const bRect = {
+      x: rect.x,
+      y: rect.y + rect.h * node.ratio,
+      w: rect.w,
+      h: rect.h * (1 - node.ratio),
+    };
+    layout(node.a, aRect, leafRects, splitRects);
+    layout(node.b, bRect, leafRects, splitRects);
+  }
 }
 
 export function SessionTabs({ openSignal, onSessionStatusChange }: SessionTabsProps) {
   const [sessions, setSessions] = useState<Record<string, Session>>({});
-  const [panes, setPanes] = useState<Pane[]>(() => [makePane()]);
-  const [splitDir, setSplitDir] = useState<SplitDir>("horizontal");
-  const [splitRatio, setSplitRatio] = useState(0.5);
+  const [order, setOrder] = useState<string[]>([]); // ordre dans la barre d'onglets globale
+  const [tree, setTree] = useState<Node>(() => makeLeaf());
+  const [focusedLeafId, setFocusedLeafId] = useState<string>(
+    () => (tree as Node & { type: "leaf" }).id
+  );
   const [statuses, setStatuses] = useState<Record<string, SessionStatus>>({});
   const [lastHandledToken, setLastHandledToken] = useState<number | null>(null);
-  const [focusedPaneId, setFocusedPaneId] = useState(panes[0].id);
 
-  const [dragTabId, setDragTabId] = useState<string | null>(null);
+  const [dragSessionId, setDragSessionId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
-  const dragStateRef = useRef<{ tabId: string; fromPaneId: string } | null>(null);
+  const dragStateRef = useRef<{ sessionId: string } | null>(null);
   const dropTargetRef = useRef<DropTarget | null>(null);
-  const panesRef = useRef<Pane[]>(panes);
-  panesRef.current = panes;
+  const treeRef = useRef<Node>(tree);
+  treeRef.current = tree;
+  const orderRef = useRef<string[]>(order);
+  orderRef.current = order;
 
-  // Rects des tab bars / zones de corps, mesurés en direct depuis le
-  // listener window pointermove — seule façon fiable de hit-tester un drop
-  // alors que les corps de session (xterm) sont empilés au-dessus des zones
-  // de dépôt et n'en laissent pas remonter les événements.
-  const tabBarElsRef = useRef<Map<string, HTMLDivElement>>(new Map());
-  const bodyElsRef = useRef<Map<string, HTMLDivElement>>(new Map());
+  const headerElRef = useRef<HTMLDivElement | null>(null);
+  const tabElsRef = useRef<Map<string, HTMLElement>>(new Map());
+  const bodyContainerRef = useRef<HTMLDivElement | null>(null);
+  const [resizingSplitId, setResizingSplitId] = useState<string | null>(null);
 
   function updateDropTarget(target: DropTarget | null) {
     const prev = dropTargetRef.current;
     const same =
       prev === target ||
-      (prev &&
-        target &&
+      (!!prev &&
+        !!target &&
         prev.kind === target.kind &&
-        prev.paneId === target.paneId &&
-        ((prev.kind === "reorder" && target.kind === "reorder" && prev.index === target.index) ||
-          (prev.kind === "split" && target.kind === "split" && prev.edge === target.edge)));
+        ((prev.kind === "header-reorder" &&
+          target.kind === "header-reorder" &&
+          prev.index === target.index) ||
+          (prev.kind === "leaf-edge" &&
+            target.kind === "leaf-edge" &&
+            prev.leafId === target.leafId &&
+            prev.edge === target.edge) ||
+          (prev.kind === "leaf-center" &&
+            target.kind === "leaf-center" &&
+            prev.leafId === target.leafId)));
     if (same) return;
     dropTargetRef.current = target;
     setDropTarget(target);
   }
 
-  const [resizing, setResizing] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  function focusFallback(nextTree: Node, preferredLeafId?: string) {
+    const leaves = allLeaves(nextTree);
+    if (preferredLeafId && leaves.some((l) => l.id === preferredLeafId)) {
+      setFocusedLeafId(preferredLeafId);
+      return;
+    }
+    if (!leaves.some((l) => l.id === focusedLeafId)) {
+      setFocusedLeafId(leaves[0]?.id ?? "");
+    }
+  }
 
   if (openSignal && openSignal.token !== lastHandledToken) {
     setLastHandledToken(openSignal.token);
@@ -106,13 +228,8 @@ export function SessionTabs({ openSignal, onSessionStatusChange }: SessionTabsPr
         token: openSignal.token,
       },
     }));
-    setPanes((prev) =>
-      prev.map((pane) =>
-        pane.id === focusedPaneId
-          ? { ...pane, tabIds: [...pane.tabIds, id], activeId: id }
-          : pane
-      )
-    );
+    setOrder((prev) => [...prev, id]);
+    setTree((prev) => mapLeaf(prev, focusedLeafId, (leaf) => ({ ...leaf, sessionId: id })));
   }
 
   function setStatus(session: Session, status: SessionStatus, errorMessage?: string) {
@@ -120,26 +237,19 @@ export function SessionTabs({ openSignal, onSessionStatusChange }: SessionTabsPr
     onSessionStatusChange?.(session.hostAlias, session.token, status, errorMessage);
   }
 
-  function closeTab(paneId: string, id: string) {
-    setPanes((prev) => {
-      const next = prev.map((pane) => {
-        if (pane.id !== paneId) return pane;
-        const tabIds = pane.tabIds.filter((t) => t !== id);
-        const activeId =
-          pane.activeId !== id ? pane.activeId : tabIds[tabIds.length - 1] ?? null;
-        return { ...pane, tabIds, activeId };
-      });
-      // Un pane vide (peu importe lequel) referme le split. On garde
-      // toujours au moins un pane (même vide) pour que le rendu ait un
-      // panes[0] valide.
-      if (next.length <= 1) return next;
-      const nonEmpty = next.filter((p) => p.tabIds.length > 0);
-      const result = nonEmpty.length > 0 ? nonEmpty : [makePane()];
-      if (!result.some((p) => p.id === focusedPaneId)) {
-        setFocusedPaneId(result[0].id);
+  function closeSession(id: string) {
+    setTree((prev) => {
+      const leaf = findLeafOfSession(prev, id);
+      let next = prev;
+      if (leaf && countLeaves(prev) > 1) {
+        next = removeLeaf(prev, leaf.id);
+      } else if (leaf) {
+        next = mapLeaf(prev, leaf.id, (l) => ({ ...l, sessionId: null }));
       }
-      return result;
+      focusFallback(next);
+      return next;
     });
+    setOrder((prev) => prev.filter((o) => o !== id));
     setStatuses((prev) => {
       const next = { ...prev };
       delete next[id];
@@ -152,118 +262,148 @@ export function SessionTabs({ openSignal, onSessionStatusChange }: SessionTabsPr
     });
   }
 
-  function moveTab(tabId: string, fromPaneId: string, target: DropTarget) {
-    setPanes((prev) => {
-      let working = prev.map((p) => ({ ...p, tabIds: [...p.tabIds] }));
+  function showInFocusedLeaf(sessionId: string) {
+    setTree((prev) => mapLeaf(prev, focusedLeafId, (leaf) => ({ ...leaf, sessionId })));
+  }
 
-      const source = working.find((p) => p.id === fromPaneId);
-      if (!source) return prev;
-      const fromIndex = source.tabIds.indexOf(tabId);
-      if (fromIndex === -1) return prev;
+  // S = session glissée, cible = dropTarget. Voir CLAUDE.md pour la table
+  // des cas (edge d'une feuille vide/pleine, centre, header).
+  function applyDrop(sessionId: string, target: DropTarget) {
+    if (target.kind === "header-reorder") {
+      setOrder((prev) => {
+        const without = prev.filter((o) => o !== sessionId);
+        const draggedIndexInPrev = prev.indexOf(sessionId);
+        let insertAt = target.index;
+        if (draggedIndexInPrev !== -1 && draggedIndexInPrev < insertAt) insertAt -= 1;
+        without.splice(insertAt, 0, sessionId);
+        return without;
+      });
+      return;
+    }
 
-      if (target.kind !== "split") {
-        // Réordonnancement (même pane ou pane différent, position précise).
-        const dest = working.find((p) => p.id === target.paneId);
-        if (!dest) return prev;
+    setTree((prev) => {
+      const sourceLeaf = findLeafOfSession(prev, sessionId);
 
-        source.tabIds.splice(fromIndex, 1);
-        if (source.activeId === tabId) {
-          source.activeId = source.tabIds[source.tabIds.length - 1] ?? null;
+      if (target.kind === "leaf-center") {
+        const destLeaf = findLeaf(prev, target.leafId);
+        if (!destLeaf) return prev;
+        if (sourceLeaf?.id === destLeaf.id) return prev;
+
+        if (sourceLeaf) {
+          // Swap : la feuille source récupère ce qu'affichait la feuille
+          // destination (ou redevient vide).
+          const destSessionId = destLeaf.sessionId;
+          let next = mapLeaf(prev, destLeaf.id, (l) => ({ ...l, sessionId }));
+          next = mapLeaf(next, sourceLeaf.id, (l) => ({ ...l, sessionId: destSessionId }));
+          focusFallback(next, destLeaf.id);
+          return next;
         }
-
-        let insertIndex = target.index;
-        if (dest.id === fromPaneId && fromIndex < insertIndex) {
-          insertIndex -= 1;
-        }
-        dest.tabIds.splice(insertIndex, 0, tabId);
-        dest.activeId = tabId;
-        setFocusedPaneId(dest.id);
-
-        return working.filter((p) => p.tabIds.length > 0);
+        const next = mapLeaf(prev, destLeaf.id, (l) => ({ ...l, sessionId }));
+        focusFallback(next, destLeaf.id);
+        return next;
       }
 
-      if (working.length === 1) {
-        if (source.tabIds.length === 1) {
-          // Seul onglet du seul pane : un split n'aurait aucun sens (ça
-          // laisserait un pane vide). No-op.
-          return prev;
-        }
-        // Crée le 2e pane : la direction découle du bord ciblé.
-        setSplitDir(target.edge === "left" || target.edge === "right" ? "horizontal" : "vertical");
-        const newPane = makePane();
-        const putInNewPane = target.edge === "right" || target.edge === "bottom";
-        source.tabIds.splice(fromIndex, 1);
-        if (source.activeId === tabId) {
-          source.activeId = source.tabIds[source.tabIds.length - 1] ?? null;
-        }
-        newPane.tabIds = [tabId];
-        newPane.activeId = tabId;
-        working = putInNewPane ? [source, newPane] : [newPane, source];
-        setFocusedPaneId(newPane.id);
-        return working;
+      // leaf-edge
+      const destLeaf = findLeaf(prev, target.leafId);
+      if (!destLeaf) return prev;
+
+      if (destLeaf.sessionId === null) {
+        // Feuille vide : la session s'y installe simplement, pas de split.
+        let next = prev;
+        if (sourceLeaf) next = removeLeaf(next, sourceLeaf.id);
+        const destStillThere = findLeaf(next, destLeaf.id);
+        if (!destStillThere) return prev;
+        next = mapLeaf(next, destLeaf.id, (l) => ({ ...l, sessionId }));
+        focusFallback(next, destLeaf.id);
+        return next;
       }
 
-      // Deux panes déjà présents : un drop sur un bord déplace juste vers ce
-      // pane (pas de 3e pane, scope limité à 2).
-      const destPane = working.find((p) => p.id === target.paneId);
-      if (!destPane) return prev;
-      source.tabIds.splice(fromIndex, 1);
-      if (source.activeId === tabId) {
-        source.activeId = source.tabIds[source.tabIds.length - 1] ?? null;
+      if (sourceLeaf?.id === destLeaf.id) {
+        // S est affichée dans le panneau visé : le panneau reprend la
+        // dernière session masquée (ordre des onglets), S part du côté visé.
+        const shown = new Set(allLeaves(prev).map((l) => l.sessionId));
+        const hidden = orderRef.current.filter((id) => id !== sessionId && !shown.has(id));
+        const replacement = hidden[hidden.length - 1];
+        if (!replacement) return prev;
+        let next = mapLeaf(prev, destLeaf.id, (l) => ({ ...l, sessionId: replacement }));
+        next = splitLeaf(next, destLeaf.id, target.edge, sessionId);
+        focusFallback(next, findLeafOfSession(next, sessionId)?.id);
+        return next;
       }
-      destPane.tabIds.push(tabId);
-      destPane.activeId = tabId;
-      if (destPane.id !== fromPaneId) {
-        setFocusedPaneId(destPane.id);
+
+      let working = prev;
+      if (sourceLeaf && sourceLeaf.id !== destLeaf.id) {
+        working = removeLeaf(working, sourceLeaf.id);
       }
-      return working.filter((p) => p.tabIds.length > 0);
+      const destStillThere = findLeaf(working, destLeaf.id);
+      if (!destStillThere) return prev;
+      const next = splitLeaf(working, destLeaf.id, target.edge, sessionId);
+      const newLeaf = findLeafOfSession(next, sessionId);
+      focusFallback(next, newLeaf?.id);
+      return next;
     });
   }
 
-  // Hit-test calculé depuis le listener window, jamais depuis des handlers
-  // d'éléments : les corps de session (xterm) sont empilés au-dessus des
-  // zones de dépôt et n'en laissent pas remonter les pointermove.
-  function hitTestDrop(clientX: number, clientY: number): DropTarget | null {
-    for (const [paneId, el] of tabBarElsRef.current) {
-      const rect = el.getBoundingClientRect();
-      if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
-        const pane = panesRef.current.find((p) => p.id === paneId);
-        const tabEls = Array.from(el.querySelectorAll<HTMLElement>("[data-tab-id]"));
-        let index = pane?.tabIds.length ?? 0;
+  // --- Hit-test depuis le listener window --------------------------------
+
+  function hitTest(clientX: number, clientY: number): DropTarget | null {
+    const header = headerElRef.current;
+    if (header) {
+      const hRect = header.getBoundingClientRect();
+      if (
+        clientX >= hRect.left &&
+        clientX <= hRect.right &&
+        clientY >= hRect.top &&
+        clientY <= hRect.bottom
+      ) {
+        const tabEls = order
+          .map((id) => tabElsRef.current.get(id))
+          .filter((el): el is HTMLElement => !!el);
+        let index = tabEls.length;
         for (let i = 0; i < tabEls.length; i++) {
-          const tabRect = tabEls[i].getBoundingClientRect();
-          if (clientX < tabRect.left + tabRect.width / 2) {
+          const r = tabEls[i].getBoundingClientRect();
+          if (clientX < r.left + r.width / 2) {
             index = i;
             break;
           }
         }
-        return { kind: "reorder", paneId, index };
+        return { kind: "header-reorder", index };
       }
     }
 
-    for (const [paneId, el] of bodyElsRef.current) {
-      const rect = el.getBoundingClientRect();
-      if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
-        const x = clientX - rect.left;
-        const y = clientY - rect.top;
-        const edgeZone = 0.25;
-        const fromLeft = x / rect.width;
-        const fromTop = y / rect.height;
+    const container = bodyContainerRef.current;
+    if (!container) return null;
+    const cRect = container.getBoundingClientRect();
+    if (clientX < cRect.left || clientX > cRect.right || clientY < cRect.top || clientY > cRect.bottom) {
+      return null;
+    }
 
-        if (fromLeft < edgeZone) return { kind: "split", paneId, edge: "left" };
-        if (fromLeft > 1 - edgeZone) return { kind: "split", paneId, edge: "right" };
-        if (fromTop < edgeZone) return { kind: "split", paneId, edge: "top" };
-        if (fromTop > 1 - edgeZone) return { kind: "split", paneId, edge: "bottom" };
+    const leafRects = new Map<string, Rect>();
+    const splitRects = new Map<string, { rect: Rect; dir: "row" | "col"; ratio: number }>();
+    layout(treeRef.current, { x: 0, y: 0, w: 1, h: 1 }, leafRects, splitRects);
 
-        const pane = panesRef.current.find((p) => p.id === paneId);
-        return { kind: "reorder", paneId, index: pane?.tabIds.length ?? 0 };
-      }
+    for (const [leafId, rect] of leafRects) {
+      const left = cRect.left + rect.x * cRect.width;
+      const top = cRect.top + rect.y * cRect.height;
+      const width = rect.w * cRect.width;
+      const height = rect.h * cRect.height;
+      if (clientX < left || clientX > left + width || clientY < top || clientY > top + height) continue;
+
+      const fromLeft = (clientX - left) / width;
+      const fromTop = (clientY - top) / height;
+      const edgeZone = 0.25;
+
+      if (fromLeft < edgeZone) return { kind: "leaf-edge", leafId, edge: "left" };
+      if (fromLeft > 1 - edgeZone) return { kind: "leaf-edge", leafId, edge: "right" };
+      if (fromTop < edgeZone) return { kind: "leaf-edge", leafId, edge: "top" };
+      if (fromTop > 1 - edgeZone) return { kind: "leaf-edge", leafId, edge: "bottom" };
+      return { kind: "leaf-center", leafId };
     }
 
     return null;
   }
 
-  function handleTabPointerDown(e: React.PointerEvent, paneId: string, tabId: string) {
+  function handleTabPointerDown(e: React.PointerEvent, sessionId: string) {
     if (e.button !== 0) return;
     const startX = e.clientX;
     const startY = e.clientY;
@@ -273,10 +413,10 @@ export function SessionTabs({ openSignal, onSessionStatusChange }: SessionTabsPr
       if (!dragging) {
         if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 5) return;
         dragging = true;
-        dragStateRef.current = { tabId, fromPaneId: paneId };
-        setDragTabId(tabId);
+        dragStateRef.current = { sessionId };
+        setDragSessionId(sessionId);
       }
-      updateDropTarget(hitTestDrop(ev.clientX, ev.clientY));
+      updateDropTarget(hitTest(ev.clientX, ev.clientY));
     }
     function onUp() {
       window.removeEventListener("pointermove", onMove);
@@ -286,96 +426,164 @@ export function SessionTabs({ openSignal, onSessionStatusChange }: SessionTabsPr
       dragStateRef.current = null;
       dropTargetRef.current = null;
       setDropTarget(null);
-      setDragTabId(null);
+      setDragSessionId(null);
       if (dragging && drag && target) {
-        moveTab(drag.tabId, drag.fromPaneId, target);
+        applyDrop(drag.sessionId, target);
       }
     }
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
   }
 
-  function handleDividerPointerDown(e: React.PointerEvent) {
+  function handleDividerPointerDown(e: React.PointerEvent, splitId: string, dir: "row" | "col") {
     e.preventDefault();
-    setResizing(true);
-    const container = containerRef.current;
+    setResizingSplitId(splitId);
+    const container = bodyContainerRef.current;
+
+    const leafRects = new Map<string, Rect>();
+    const splitRects = new Map<string, { rect: Rect; dir: "row" | "col"; ratio: number }>();
+    layout(treeRef.current, { x: 0, y: 0, w: 1, h: 1 }, leafRects, splitRects);
+    const entry = splitRects.get(splitId);
 
     function onMove(ev: PointerEvent) {
-      if (!container) return;
-      const rect = container.getBoundingClientRect();
+      if (!container || !entry) return;
+      const cRect = container.getBoundingClientRect();
+      const { rect } = entry;
       const ratio =
-        splitDir === "horizontal"
-          ? (ev.clientX - rect.left) / rect.width
-          : (ev.clientY - rect.top) / rect.height;
-      setSplitRatio(Math.min(0.85, Math.max(0.15, ratio)));
+        dir === "row"
+          ? (ev.clientX - (cRect.left + rect.x * cRect.width)) / (rect.w * cRect.width)
+          : (ev.clientY - (cRect.top + rect.y * cRect.height)) / (rect.h * cRect.height);
+      setTree((prev) => setRatio(prev, splitId, ratio));
     }
     function onUp() {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
-      setResizing(false);
+      setResizingSplitId(null);
     }
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
   }
 
-  const hasSplit = panes.length > 1;
-  const allSessions = Object.values(sessions);
+  // --- Rendu --------------------------------------------------------------
 
-  function paneAreaName(paneId: string): string {
-    const index = panes.findIndex((p) => p.id === paneId);
-    return index === 1 ? "body2" : "body1";
-  }
+  function renderDividers(
+    node: Node,
+    splitRects: Map<string, { rect: Rect; dir: "row" | "col"; ratio: number }>
+  ): React.ReactNode[] {
+    if (node.type === "leaf") return [];
+    const entry = splitRects.get(node.id);
+    if (!entry) return [...renderDividers(node.a, splitRects), ...renderDividers(node.b, splitRects)];
+    const { rect, dir, ratio } = entry;
 
-  function paneOfSession(sessionId: string): Pane | undefined {
-    return panes.find((p) => p.tabIds.includes(sessionId));
-  }
+    const style: React.CSSProperties =
+      dir === "row"
+        ? {
+            position: "absolute",
+            left: `calc(${(rect.x + rect.w * ratio) * 100}% - 3px)`,
+            top: `${rect.y * 100}%`,
+            width: "6px",
+            height: `${rect.h * 100}%`,
+            cursor: "col-resize",
+          }
+        : {
+            position: "absolute",
+            left: `${rect.x * 100}%`,
+            top: `calc(${(rect.y + rect.h * ratio) * 100}% - 3px)`,
+            width: `${rect.w * 100}%`,
+            height: "6px",
+            cursor: "row-resize",
+          };
 
-  function renderTabBar(pane: Pane) {
-    return (
+    return [
       <div
-        ref={(el) => {
-          if (el) tabBarElsRef.current.set(pane.id, el);
-          else tabBarElsRef.current.delete(pane.id);
-        }}
+        key={node.id}
+        style={style}
+        onPointerDown={(e) => handleDividerPointerDown(e, node.id, dir)}
+        className={cn("z-30 flex items-center justify-center", dir === "row" ? "flex-row" : "flex-col")}
+      >
+        <div
+          className={cn(
+            "bg-border transition-colors hover:bg-primary",
+            resizingSplitId === node.id && "bg-primary",
+            dir === "row" ? "h-full w-px" : "h-px w-full"
+          )}
+        />
+      </div>,
+      ...renderDividers(node.a, splitRects),
+      ...renderDividers(node.b, splitRects),
+    ];
+  }
+
+  const leafRectsForRender = new Map<string, Rect>();
+  const splitRectsForRender = new Map<string, { rect: Rect; dir: "row" | "col"; ratio: number }>();
+  layout(tree, { x: 0, y: 0, w: 1, h: 1 }, leafRectsForRender, splitRectsForRender);
+
+  function percentStyle(rect: Rect): React.CSSProperties {
+    return {
+      position: "absolute",
+      left: `${rect.x * 100}%`,
+      top: `${rect.y * 100}%`,
+      width: `${rect.w * 100}%`,
+      height: `${rect.h * 100}%`,
+    };
+  }
+
+  const leaves = allLeaves(tree);
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div
+        ref={headerElRef}
         className="flex min-h-0 shrink-0 items-center gap-1 overflow-x-auto border-b bg-muted/40 px-2 py-1.5"
       >
-        {pane.tabIds.map((tabId, index) => {
-          const session = sessions[tabId];
+        {order.map((sessionId, index) => {
+          const session = sessions[sessionId];
           if (!session) return null;
-          const isActive = pane.activeId === tabId;
-          const isDropHere =
-            dropTarget?.kind === "reorder" &&
-            dropTarget.paneId === pane.id &&
-            dropTarget.index === index;
+          const leaf = findLeafOfSession(tree, sessionId);
+          const isShown = !!leaf;
+          const isFocused = leaf?.id === focusedLeafId;
+          const isDropHere = dropTarget?.kind === "header-reorder" && dropTarget.index === index;
+
           return (
-            <div key={tabId} className="flex items-center">
+            <div key={sessionId} className="flex items-center">
               {isDropHere && <div className="h-6 w-0.5 shrink-0 rounded-full bg-primary" />}
               <div
-                data-tab-id={tabId}
+                ref={(el) => {
+                  if (el) tabElsRef.current.set(sessionId, el);
+                  else tabElsRef.current.delete(sessionId);
+                }}
                 className={cn(
                   "relative flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-sm cursor-pointer transition-colors select-none",
-                  dragTabId === tabId && "opacity-40",
-                  isActive
+                  dragSessionId === sessionId && "opacity-40",
+                  isFocused
                     ? "bg-background font-medium shadow-sm after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-primary"
-                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                    : isShown
+                      ? "bg-background/60 text-foreground hover:bg-accent hover:text-accent-foreground"
+                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                 )}
-                onPointerDown={(e) => handleTabPointerDown(e, pane.id, tabId)}
+                onPointerDown={(e) => handleTabPointerDown(e, sessionId)}
                 onClick={() => {
-                  setPanes((prev) =>
-                    prev.map((p) => (p.id === pane.id ? { ...p, activeId: tabId } : p))
-                  );
-                  setFocusedPaneId(pane.id);
+                  if (leaf) {
+                    setFocusedLeafId(leaf.id);
+                  } else {
+                    showInFocusedLeaf(sessionId);
+                  }
                 }}
-                onDoubleClick={() => closeTab(pane.id, tabId)}
+                onMouseDown={(e) => {
+                  if (e.button === 1) e.preventDefault();
+                }}
+                onAuxClick={(e) => {
+                  if (e.button === 1) closeSession(sessionId);
+                }}
               >
                 <span
                   className={cn(
                     "size-2 shrink-0 rounded-full",
-                    statuses[tabId] === "connected" && "bg-green-500",
-                    statuses[tabId] === "error" && "bg-red-500",
-                    (statuses[tabId] === "connecting" ||
-                      statuses[tabId] === "disconnected" ||
-                      !statuses[tabId]) &&
+                    statuses[sessionId] === "connected" && "bg-green-500",
+                    statuses[sessionId] === "error" && "bg-red-500",
+                    (statuses[sessionId] === "connecting" ||
+                      statuses[sessionId] === "disconnected" ||
+                      !statuses[sessionId]) &&
                       "bg-muted-foreground/30"
                   )}
                 />
@@ -386,7 +594,7 @@ export function SessionTabs({ openSignal, onSessionStatusChange }: SessionTabsPr
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    closeTab(pane.id, tabId);
+                    closeSession(sessionId);
                   }}
                   className="cursor-pointer rounded p-0.5 hover:bg-accent"
                 >
@@ -396,137 +604,105 @@ export function SessionTabs({ openSignal, onSessionStatusChange }: SessionTabsPr
             </div>
           );
         })}
-        {dropTarget?.kind === "reorder" &&
-          dropTarget.paneId === pane.id &&
-          dropTarget.index === pane.tabIds.length && (
-            <div className="h-6 w-0.5 shrink-0 rounded-full bg-primary" />
-          )}
-      </div>
-    );
-  }
-
-  // Tab bar + zone de dépôt pour un pane — ne contient PAS les corps de
-  // session (Terminal/Explorer), qui sont rendus une seule fois, à part,
-  // dans leur PROPRE zone de grille ("bodyN"), pour ne jamais être démontés
-  // quand un split se crée/se referme ou qu'un onglet change de pane (cf.
-  // CLAUDE.md "remount trap"). La tab bar a sa propre zone ("tabbarN") afin
-  // de ne jamais être recouverte par le corps de session empilé au-dessus.
-  function renderPaneTabBar(pane: Pane, areaName: string) {
-    return (
-      <div style={{ gridArea: areaName }} className="min-h-0 min-w-0 overflow-hidden">
-        {renderTabBar(pane)}
-      </div>
-    );
-  }
-
-  function renderPaneDropZone(pane: Pane, areaName: string) {
-    const activeSession = pane.activeId ? sessions[pane.activeId] : null;
-    const edgeHighlight =
-      dropTarget?.kind === "split" && dropTarget.paneId === pane.id ? dropTarget.edge : null;
-
-    return (
-      <div
-        ref={(el) => {
-          if (el) bodyElsRef.current.set(pane.id, el);
-          else bodyElsRef.current.delete(pane.id);
-        }}
-        style={{ gridArea: areaName }}
-        className={cn("relative min-h-0 min-w-0 overflow-hidden", {
-          "bg-[#0a0a0a]": activeSession?.kind === "terminal",
-        })}
-      >
-        {dragTabId && (
-          <div className="pointer-events-none absolute inset-0 z-20">
-            {edgeHighlight === "left" && (
-              <div className="absolute inset-y-0 left-0 w-1/3 border-2 border-primary bg-primary/15" />
-            )}
-            {edgeHighlight === "right" && (
-              <div className="absolute inset-y-0 right-0 w-1/3 border-2 border-primary bg-primary/15" />
-            )}
-            {edgeHighlight === "top" && (
-              <div className="absolute inset-x-0 top-0 h-1/3 border-2 border-primary bg-primary/15" />
-            )}
-            {edgeHighlight === "bottom" && (
-              <div className="absolute inset-x-0 bottom-0 h-1/3 border-2 border-primary bg-primary/15" />
-            )}
-            {dropTarget?.kind === "reorder" && dropTarget.paneId === pane.id && !edgeHighlight && (
-              <div className="absolute inset-0 border-2 border-dashed border-primary/40" />
-            )}
-          </div>
+        {dropTarget?.kind === "header-reorder" && dropTarget.index === order.length && (
+          <div className="h-6 w-0.5 shrink-0 rounded-full bg-primary" />
         )}
       </div>
-    );
-  }
 
-  const gridTemplate = !hasSplit
-    ? {
-        gridTemplateAreas: '"tabbar1" "body1"',
-        gridTemplateRows: "auto 1fr",
-        gridTemplateColumns: "1fr",
-      }
-    : splitDir === "horizontal"
-      ? {
-          gridTemplateAreas: '"tabbar1 divider tabbar2" "body1 divider body2"',
-          gridTemplateColumns: `${splitRatio}fr 4px ${1 - splitRatio}fr`,
-          gridTemplateRows: "auto 1fr",
-        }
-      : {
-          gridTemplateAreas: '"tabbar1" "body1" "divider" "tabbar2" "body2"',
-          gridTemplateRows: `auto ${splitRatio}fr 4px auto ${1 - splitRatio}fr`,
-          gridTemplateColumns: "1fr",
-        };
+      <div ref={bodyContainerRef} className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+        {leaves.map((leaf) => {
+          const rect = leafRectsForRender.get(leaf.id);
+          if (!rect) return null;
+          const session = leaf.sessionId ? sessions[leaf.sessionId] : null;
+          const isFocused = leaf.id === focusedLeafId;
+          const edgeHighlight =
+            dropTarget?.kind === "leaf-edge" && dropTarget.leafId === leaf.id ? dropTarget.edge : null;
+          const centerHighlight = dropTarget?.kind === "leaf-center" && dropTarget.leafId === leaf.id;
 
-  return (
-    <div ref={containerRef} className="grid h-full min-h-0 min-w-0" style={gridTemplate}>
-      {renderPaneTabBar(panes[0], "tabbar1")}
-      {renderPaneDropZone(panes[0], "body1")}
-      {hasSplit && (
-        <>
-          <div
-            onPointerDown={handleDividerPointerDown}
-            style={{ gridArea: "divider" }}
-            className={cn(
-              "bg-border transition-colors hover:bg-primary",
-              splitDir === "horizontal" ? "cursor-col-resize" : "cursor-row-resize",
-              resizing && "bg-primary"
-            )}
-          />
-          {renderPaneTabBar(panes[1], "tabbar2")}
-          {renderPaneDropZone(panes[1], "body2")}
-        </>
-      )}
-      {allSessions.map((session) => {
-        const pane = paneOfSession(session.id);
-        if (!pane) return null;
-        const isVisible = pane.activeId === session.id;
-        const bodyProps = {
-          style: { gridArea: paneAreaName(pane.id) },
-          className: cn(
-            "relative z-10 min-h-0 min-w-0 self-stretch justify-self-stretch",
-            !isVisible && "hidden",
-            (session.kind === "terminal" || session.kind === "explorer") && "p-2"
-          ),
-          onPointerDownCapture: () => setFocusedPaneId(pane.id),
-        };
-        return session.kind === "explorer" ? (
-          <div key={session.id} {...bodyProps}>
-            <Explorer
-              hostAlias={session.hostAlias}
-              credentials={session.credentials}
-              active={isVisible}
-              onStatusChange={(status, errorMessage) => setStatus(session, status, errorMessage)}
-            />
-          </div>
-        ) : (
-          <div key={session.id} {...bodyProps}>
-            <Terminal
-              hostAlias={session.hostAlias}
-              active={isVisible}
-              onStatusChange={(status, errorMessage) => setStatus(session, status, errorMessage)}
-            />
-          </div>
-        );
-      })}
+          return (
+            <div
+              key={leaf.id}
+              style={percentStyle(rect)}
+              className={cn(
+                "overflow-hidden",
+                session?.kind === "terminal" && "bg-[#0a0a0a]",
+                isFocused && "ring-1 ring-inset ring-primary/30"
+              )}
+              onPointerDownCapture={() => setFocusedLeafId(leaf.id)}
+            >
+              {!session && (
+                <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
+                  Panneau vide
+                </div>
+              )}
+              {dragSessionId && (
+                <div className="pointer-events-none absolute inset-0 z-20">
+                  {edgeHighlight === "left" && (
+                    <div className="absolute inset-y-0 left-0 w-1/3 border-2 border-primary bg-primary/15" />
+                  )}
+                  {edgeHighlight === "right" && (
+                    <div className="absolute inset-y-0 right-0 w-1/3 border-2 border-primary bg-primary/15" />
+                  )}
+                  {edgeHighlight === "top" && (
+                    <div className="absolute inset-x-0 top-0 h-1/3 border-2 border-primary bg-primary/15" />
+                  )}
+                  {edgeHighlight === "bottom" && (
+                    <div className="absolute inset-x-0 bottom-0 h-1/3 border-2 border-primary bg-primary/15" />
+                  )}
+                  {centerHighlight && (
+                    <div className="absolute inset-0 border-2 border-dashed border-primary/60 bg-primary/10" />
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {renderDividers(tree, splitRectsForRender)}
+
+        {Object.values(sessions).map((session) => {
+          const leaf = findLeafOfSession(tree, session.id);
+          const rect = leaf ? leafRectsForRender.get(leaf.id) : null;
+          const isVisible = !!leaf && !!rect;
+          const isFocused = leaf?.id === focusedLeafId;
+          const style: React.CSSProperties = rect
+            ? { ...percentStyle(rect) }
+            : { position: "absolute", left: 0, top: 0, width: 0, height: 0 };
+          const focusLeaf = () => {
+            if (leaf) setFocusedLeafId(leaf.id);
+          };
+
+          return session.kind === "explorer" ? (
+            <div
+              key={session.id}
+              style={style}
+              className={cn("z-10 p-2", !isVisible && "hidden")}
+              onPointerDownCapture={focusLeaf}
+            >
+              <Explorer
+                hostAlias={session.hostAlias}
+                credentials={session.credentials}
+                active={isVisible}
+                onStatusChange={(status, errorMessage) => setStatus(session, status, errorMessage)}
+              />
+            </div>
+          ) : (
+            <div
+              key={session.id}
+              style={style}
+              className={cn("z-10 p-2", !isVisible && "hidden")}
+              onPointerDownCapture={focusLeaf}
+            >
+              <Terminal
+                hostAlias={session.hostAlias}
+                active={isVisible}
+                focused={isFocused}
+                onStatusChange={(status, errorMessage) => setStatus(session, status, errorMessage)}
+              />
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -8,7 +8,6 @@ import { KeysExplorerDialog } from "@/components/ssh/KeysExplorerDialog";
 import { HistoryDialog } from "@/components/ssh/HistoryDialog";
 import { SftpConnectDialog } from "@/components/ssh/SftpConnectDialog";
 import { ZoomGuard } from "@/components/ssh/ZoomGuard";
-import { Button } from "@/components/ui/button";
 import { useHistory } from "@/lib/use-history";
 import { cn } from "@/lib/utils";
 import type { HostEntry } from "@/types/ssh";
@@ -97,81 +96,51 @@ export function SshManager({ hosts: initialHosts }: SshManagerProps) {
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden">
       <ZoomGuard />
-      <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b bg-card px-4">
-        <div className="flex shrink-0 gap-1 rounded-md bg-muted p-1">
-          <button
-            onClick={() => setListMode("terminal")}
-            className={cn(
-              "rounded-sm px-3 py-1 text-xs font-medium transition-colors",
-              listMode === "terminal"
-                ? "bg-primary text-primary-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Shell
-          </button>
-          <button
-            onClick={() => setListMode("explorer")}
-            className={cn(
-              "rounded-sm px-3 py-1 text-xs font-medium transition-colors",
-              listMode === "explorer"
-                ? "bg-primary text-primary-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Explorer
-          </button>
+      <div className="grid min-h-0 flex-1 grid-cols-[240px_1fr] grid-rows-[48px_1fr]">
+        <div className="flex h-12 shrink-0 items-center border-b bg-card px-2">
+          <div className="flex shrink-0 gap-1 rounded-md bg-muted p-1">
+            <button
+              onClick={() => setListMode("terminal")}
+              className={cn(
+                "rounded-sm px-3 py-1 text-xs font-medium transition-colors",
+                listMode === "terminal"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              Shell
+            </button>
+            <button
+              onClick={() => setListMode("explorer")}
+              className={cn(
+                "rounded-sm px-3 py-1 text-xs font-medium transition-colors",
+                listMode === "explorer"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              Explorer
+            </button>
+          </div>
         </div>
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setKeysExplorerOpen(true)}
-          >
-            <span aria-hidden>🔑</span>
-            Cles SSH
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setConfigEditorOpen(true)}
-          >
-            <span aria-hidden>⚙️</span>
-            Editer la config
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setHistoryOpen(true)}
-          >
-            <span aria-hidden>🕘</span>
-            Historique
-          </Button>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => setSftpConnectOpen(true)}
-          >
-            <span aria-hidden>📁</span>
-            Connexion SFTP
-          </Button>
-        </div>
-      </header>
-      <div className="grid min-h-0 flex-1 grid-cols-[240px_1fr]">
-        <HostList
-          hosts={hosts}
-          mode={listMode}
-          onOpenSession={handleOpenSession}
-          onOpenExternalSession={handleOpenExternalSession}
-          onOpenExplorer={handleOpenExplorer}
-        />
-        <div className="min-h-0 min-w-0 overflow-hidden">
+        <div className="col-start-2 row-span-2 row-start-1 min-h-0 min-w-0 overflow-hidden">
           <SessionTabs
             openSignal={openSignal}
             hostAliases={hostAliases}
             onSessionStatusChange={handleSessionStatusChange}
           />
         </div>
+        <HostList
+          hosts={hosts}
+          mode={listMode}
+          onOpenSession={handleOpenSession}
+          onOpenExternalSession={handleOpenExternalSession}
+          onOpenExplorer={handleOpenExplorer}
+          onOpenKeys={() => setKeysExplorerOpen(true)}
+          onOpenConfig={() => setConfigEditorOpen(true)}
+          onOpenHistory={() => setHistoryOpen(true)}
+          onOpenSftpConnect={() => setSftpConnectOpen(true)}
+        />
       </div>
       <ConfigEditorDialog
         open={configEditorOpen}
