@@ -18,4 +18,6 @@ pnpm-workspace.yaml
 /out
 /desktop/out
 /desktop/build/bin
+# runtime JS genere par Wails si on compile sans -skipbindings (frontend:dir = racine)
+/wailsjs
 .env.production.local

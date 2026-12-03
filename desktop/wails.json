@@ -2,6 +2,7 @@
   "$schema": "https://wails.io/schemas/config.v2.json",
   "name": "SSH-Web-Manager",
   "outputfilename": "SSH-Web-Manager",
+  "frontend:dir": "..",
   "frontend:install": "",
   "frontend:build": "",
   "frontend:dev:watcher": "",
