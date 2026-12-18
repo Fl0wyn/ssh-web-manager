@@ -20,6 +20,7 @@ Package manager is **pnpm** (see `pnpm-lock.yaml` / `pnpm-workspace.yaml`).
 - `pnpm dev:next` / `pnpm dev:ws` — run just one side.
 - `pnpm build` — `next build` (does not build the ws-server; it runs directly via `tsx`).
 - `pnpm start` — runs both production processes concurrently (`next start -p 9100` + `tsx ws-server/index.ts`).
+- `pnpm build:exe` — builds the desktop `.exe` end to end (`scripts/build-exe.ps1`: `pnpm build` → copy `out/` to `desktop/out/` → `wails build -skipbindings`). `pwsh scripts/build-exe.ps1 -Run` also restarts the app on the new binary; `-SkipFrontend` reuses the existing `out/`.
 - `pnpm lint` — ESLint (flat config, `eslint-config-next` core-web-vitals + typescript).
 
 There is no test suite configured in this repo.
@@ -90,8 +91,10 @@ A separate Go module (`desktop/go.mod`, module `sshwm`) that bundles the Next.js
 
 1. `next.config.ts` has `output: "export"` and `images.unoptimized: true` — there are no Next.js API routes any more (`app/api/` was removed; all backend routes live in Go). `.env.production.local` pins `NEXT_PUBLIC_WS_URL=ws://127.0.0.1:4101` for the production/export build (dev mode still uses `.env.local`'s `ws://localhost:4101`).
 2. `pnpm build` exports the static site to `out/` at the repo root.
-3. Copy `out/` into `desktop/out/` (`rm -rf desktop/out && cp -r out desktop/out`) — `main.go` embeds it with `//go:embed all:out` + `fs.Sub(embeddedAssets, "out")`. This copy step is manual; there's no script for it yet.
+3. Copy `out/` into `desktop/out/` (`rm -rf desktop/out && cp -r out desktop/out`) — `main.go` embeds it with `//go:embed all:out` + `fs.Sub(embeddedAssets, "out")`. `scripts/build-exe.ps1` does this copy.
 4. `cd desktop && wails build -skipbindings` compiles `desktop/build/bin/SSH-Web-Manager.exe`. Always pass `-skipbindings`: the app has no JS↔Go bindings, and the bindings step runs a temporary `wailsbindings.exe` that Windows Defender blocks. `wails.json` sets `frontend:dir` to `..` (the Next.js project at the repo root) — Wails refuses to build without an existing frontend directory, and there is no separate `desktop/frontend/` any more.
+
+`pnpm build:exe` (`scripts/build-exe.ps1`) wraps steps 2–4 in one command, fails fast on the first broken step, and removes the `SSH-Web-Manager.exe~` backup Wails leaves behind (unless a running instance still locks it).
 
 Because the embed requires `desktop/out/` to exist, `go build`/`go vet`/`go mod tidy` in `desktop/` will fail with "pattern all:out: no matching files found" until step 2–3 have run at least once.
 
@@ -114,4 +117,4 @@ The "Dashboard" tab (per-host disk/memory/OS status via SSE) was removed entirel
 ### Known gaps vs. web mode
 
 - No installer/signing: `wails build` produces an unsigned `.exe`; Windows Defender/SmartScreen will flag a freshly-built binary until it builds reputation (NSIS packaging is available via `wails build -nsis` but unconfigured).
-- The `out/` copy step (point 3 above) is manual — a CI/release script should wrap steps 2–4.
+- `scripts/build-exe.ps1` is a local PowerShell script only — there is no CI/release pipeline.

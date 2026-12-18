@@ -8,6 +8,7 @@
     "dev:next": "next dev -p 9100",
     "dev:ws": "tsx watch ws-server/index.ts",
     "build": "next build",
+    "build:exe": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build-exe.ps1",
     "start": "concurrently -n next,ws -c blue,magenta \"npm:start:next\" \"npm:start:ws\"",
     "start:next": "next start -p 9100",
     "start:ws": "tsx ws-server/index.ts",
