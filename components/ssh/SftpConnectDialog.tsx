@@ -35,17 +35,26 @@ export function SftpConnectDialog({ open, onClose, onConnect }: SftpConnectDialo
 
   useEffect(() => {
     if (!open) return;
-    loadConnections();
-  }, [open]);
+    let cancelled = false;
 
-  function loadConnections() {
-    setLoading(true);
-    fetch("/api/sftp/connections")
-      .then((res) => res.json())
-      .then(setConnections)
-      .catch(() => setError("Impossible de charger les connexions enregistrees."))
-      .finally(() => setLoading(false));
-  }
+    async function load() {
+      setLoading(true);
+      try {
+        const res = await fetch("/api/sftp/connections");
+        const data = await res.json();
+        if (!cancelled) setConnections(data);
+      } catch {
+        if (!cancelled) setError("Impossible de charger les connexions enregistrees.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   function resetForm() {
     setName("");

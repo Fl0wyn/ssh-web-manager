@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/ui/icon";
 import { Terminal, type ConnectionStatus } from "@/components/ssh/Terminal";
@@ -172,10 +172,14 @@ export function SessionTabs({ openSignal, onSessionStatusChange }: SessionTabsPr
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
   const dragStateRef = useRef<{ sessionId: string } | null>(null);
   const dropTargetRef = useRef<DropTarget | null>(null);
+  // Miroirs de l'état pour les listeners window (drag, resize) : synchronisés
+  // après chaque commit, jamais pendant le rendu.
   const treeRef = useRef<Node>(tree);
-  treeRef.current = tree;
   const orderRef = useRef<string[]>(order);
-  orderRef.current = order;
+  useLayoutEffect(() => {
+    treeRef.current = tree;
+    orderRef.current = order;
+  }, [tree, order]);
 
   const headerElRef = useRef<HTMLDivElement | null>(null);
   const tabElsRef = useRef<Map<string, HTMLElement>>(new Map());
