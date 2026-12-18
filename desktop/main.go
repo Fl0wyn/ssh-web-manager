@@ -9,6 +9,7 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/windows"
 
 	"sshwm/internal/httpapi"
 	"sshwm/internal/wsbridge"
@@ -48,8 +49,16 @@ func main() {
 			Assets:  assets,
 			Handler: httpapi.NewHandler(notFound),
 		},
-		BackgroundColour: &options.RGBA{R: 10, G: 10, B: 10, A: 1},
-		OnStartup:        app.startup,
+		// Fond natif Mica de Windows 11 : la fenetre est translucide et la
+		// webview transparente, le CSS (html.native-mica) laisse voir le
+		// backdrop la ou il ne peint rien (volet lateral, bande d'onglets).
+		BackgroundColour: &options.RGBA{R: 0, G: 0, B: 0, A: 0},
+		Windows: &windows.Options{
+			WebviewIsTransparent: true,
+			WindowIsTranslucent:  true,
+			BackdropType:         windows.Mica,
+		},
+		OnStartup: app.startup,
 		Bind: []interface{}{
 			app,
 		},

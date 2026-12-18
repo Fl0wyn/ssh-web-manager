@@ -147,6 +147,12 @@
     @apply text-foreground;
     background: var(--mica), var(--background);
   }
+  /* Dans le .exe Wails, le Mica est fourni par la fenêtre elle-même (voir
+     desktop/main.go) : on ne peint plus le dégradé de repli. */
+  html.native-mica,
+  html.native-mica body {
+    background: transparent;
+  }
   ::selection {
     background-color: var(--primary);
     color: var(--primary-foreground);

@@ -23,7 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr">
+    <html lang="fr" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -35,6 +35,11 @@ export default function RootLayout({
                 };
                 apply(media.matches);
                 media.addEventListener("change", function (e) { apply(e.matches); });
+                // Sous Wails (fenêtre translucide + backdrop Mica natif), le fond
+                // CSS doit être transparent pour laisser voir le vrai Mica.
+                if (location.protocol === "wails:" || location.hostname === "wails.localhost") {
+                  document.documentElement.classList.add("native-mica");
+                }
               } catch (e) {}
             `,
           }}
