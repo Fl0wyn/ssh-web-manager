@@ -104,15 +104,23 @@ if (-not (Test-Path $exe)) {
 
 # Wails renomme l'ancien binaire en "*.exe~" ; on le supprime s'il n'est plus
 # verrouille par une instance en cours d'execution. Avec -Run, la suppression
-# est retentee plus bas, une fois l'instance fermee.
+# est retentee plus bas, une fois l'instance fermee : Windows ne relache le
+# fichier qu'un court instant apres la fin du processus, d'ou les reessais.
 $stale = "$exe~"
-function Remove-StaleBinary([switch]$Quiet) {
-    if (-not (Test-Path $stale)) { return }
-    try {
-        Remove-Item -Force $stale
-    } catch {
-        if (-not $Quiet) {
-            Write-Host "Ancien binaire conserve (encore utilise) : $stale" -ForegroundColor Yellow
+function Remove-StaleBinary([int]$TimeoutSeconds = 0, [switch]$Quiet) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while (Test-Path $stale) {
+        try {
+            Remove-Item -Force $stale -ErrorAction Stop
+            return
+        } catch {
+            if ((Get-Date) -ge $deadline) {
+                if (-not $Quiet) {
+                    Write-Host "Ancien binaire conserve (encore utilise) : $stale" -ForegroundColor Yellow
+                }
+                return
+            }
+            Start-Sleep -Milliseconds 250
         }
     }
 }
@@ -128,7 +136,7 @@ if ($Run) {
         Write-Step "Fermeture de l'instance en cours"
         $running | Stop-Process -Force
         $running | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue
-        Remove-StaleBinary
+        Remove-StaleBinary -TimeoutSeconds 10
     }
     Write-Step 'Lancement du .exe'
     Start-Process -FilePath $exe
