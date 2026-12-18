@@ -103,15 +103,20 @@ if (-not (Test-Path $exe)) {
 }
 
 # Wails renomme l'ancien binaire en "*.exe~" ; on le supprime s'il n'est plus
-# verrouille par une instance en cours d'execution.
+# verrouille par une instance en cours d'execution. Avec -Run, la suppression
+# est retentee plus bas, une fois l'instance fermee.
 $stale = "$exe~"
-if (Test-Path $stale) {
+function Remove-StaleBinary([switch]$Quiet) {
+    if (-not (Test-Path $stale)) { return }
     try {
         Remove-Item -Force $stale
     } catch {
-        Write-Host "Ancien binaire conserve (encore utilise) : $stale" -ForegroundColor Yellow
+        if (-not $Quiet) {
+            Write-Host "Ancien binaire conserve (encore utilise) : $stale" -ForegroundColor Yellow
+        }
     }
 }
+Remove-StaleBinary -Quiet:$Run
 
 $timer.Stop()
 $sizeMb = [math]::Round((Get-Item $exe).Length / 1MB, 1)
@@ -123,6 +128,7 @@ if ($Run) {
         Write-Step "Fermeture de l'instance en cours"
         $running | Stop-Process -Force
         $running | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue
+        Remove-StaleBinary
     }
     Write-Step 'Lancement du .exe'
     Start-Process -FilePath $exe
