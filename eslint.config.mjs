@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Module Go du mode desktop : pas de JS à nous, mais desktop/out/ contient
+    // la copie de l'export statique (bundles minifiés).
+    "desktop/**",
+    // Runtime JS généré par Wails quand on compile sans -skipbindings.
+    "wailsjs/**",
   ]),
 ]);
 
