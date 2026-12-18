@@ -47,7 +47,7 @@
      - --layer : zone de contenu posée sur le Mica
      - --card : cartes posées sur le layer
      - --accent / --muted : remplissages "subtle" neutres à faible alpha (survol, sélection)
-     - --primary : couleur d'accentuation (rouge, comme sur la capture des Paramètres) */
+     - --primary : couleur d'accentuation (bleu Windows par défaut ; --destructive reste rouge) */
   --background: #f3f3f3;
   --mica: linear-gradient(135deg, #eaf1f5 0%, #f3f3f3 45%, #eff4f2 100%);
   --foreground: #1b1b1b;
@@ -57,9 +57,9 @@
   --card-foreground: #1b1b1b;
   --popover: #fbfbfb;
   --popover-foreground: #1b1b1b;
-  --primary: #c42b1c;
-  --primary-hover: #cb4133;
-  --primary-pressed: #d1554a;
+  --primary: #005fb8;
+  --primary-hover: #1a6fbf;
+  --primary-pressed: #337fc6;
   --primary-foreground: #ffffff;
   --secondary: #fbfbfb;
   --secondary-foreground: #1b1b1b;
@@ -70,7 +70,7 @@
   --destructive: #c42b1c;
   --border: rgb(0 0 0 / 0.09);
   --input: rgb(0 0 0 / 0.09);
-  --ring: #c42b1c;
+  --ring: #005fb8;
 
   --control: rgb(255 255 255 / 0.7);
   --control-hover: rgb(246 246 246 / 0.8);
@@ -95,9 +95,9 @@
   --card-foreground: #ffffff;
   --popover: #2c2c2c;
   --popover-foreground: #ffffff;
-  --primary: #ff99a4;
-  --primary-hover: #f28e99;
-  --primary-pressed: #e3838e;
+  --primary: #60cdff;
+  --primary-hover: #5abeeb;
+  --primary-pressed: #52aed6;
   --primary-foreground: #1b1b1b;
   --secondary: #2f2f2f;
   --secondary-foreground: #ffffff;
@@ -108,7 +108,7 @@
   --destructive: #ff99a4;
   --border: rgb(255 255 255 / 0.09);
   --input: rgb(255 255 255 / 0.09);
-  --ring: #ff99a4;
+  --ring: #60cdff;
 
   --control: rgb(255 255 255 / 0.06);
   --control-hover: rgb(255 255 255 / 0.09);
