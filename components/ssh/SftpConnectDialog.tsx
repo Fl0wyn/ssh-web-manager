@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/icon";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -101,34 +102,37 @@ export function SftpConnectDialog({ open, onClose, onConnect }: SftpConnectDialo
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6">
-      <div className="flex max-h-160 w-full max-w-md flex-col overflow-hidden rounded-lg border bg-card shadow-lg">
-        <div className="flex h-11 shrink-0 items-center justify-between border-b px-3">
-          <h2 className="text-sm font-semibold">📁 Connexion SFTP</h2>
+    <div className="win-smoke">
+      <div className="win-dialog flex max-h-160 w-full max-w-md flex-col">
+        <div className="win-dialog-header">
+          <h2 className="win-dialog-title">
+            <Icon name="folder" />
+            Connexion SFTP
+          </h2>
           <button
             onClick={onClose}
-            className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            className="win-icon-btn"
             aria-label="Fermer"
           >
-            <span className="text-base leading-none">✕</span>
+            <Icon name="close" className="text-xs" />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        <div className="win-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-4">
           {connections.length > 0 && (
             <div className="mb-4">
-              <h3 className="mb-2 text-xs font-medium text-muted-foreground">
+              <h3 className="mb-2 text-xs font-semibold">
                 Connexions enregistrees
               </h3>
-              <ul className="flex flex-col gap-px">
+              <ul className="flex flex-col gap-0.5">
                 {loading ? null : (
                   connections.map((c) => (
                     <li key={c.id} className="group flex items-center gap-1">
                       <button
                         onClick={() => handleConnectSaved(c)}
-                        className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+                        className="win-row min-w-0 flex-1 py-1.5"
                       >
-                        <span className="shrink-0">📁</span>
+                        <Icon name="folder" className="text-base text-muted-foreground" />
                         <span className="flex min-w-0 flex-col leading-tight">
                           <span className="truncate font-medium">{c.name}</span>
                           <span className="truncate text-xs text-muted-foreground">
@@ -138,10 +142,11 @@ export function SftpConnectDialog({ open, onClose, onConnect }: SftpConnectDialo
                       </button>
                       <button
                         onClick={() => handleDelete(c.id)}
-                        className="shrink-0 rounded p-1.5 text-muted-foreground opacity-0 hover:bg-accent hover:text-accent-foreground group-hover:opacity-100"
+                        className="win-icon-btn opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                         aria-label="Supprimer"
+                        title="Supprimer"
                       >
-                        <span className="text-xs leading-none">🗑️</span>
+                        <Icon name="delete" />
                       </button>
                     </li>
                   ))
@@ -151,7 +156,7 @@ export function SftpConnectDialog({ open, onClose, onConnect }: SftpConnectDialo
             </div>
           )}
 
-          <h3 className="mb-2 text-xs font-medium text-muted-foreground">
+          <h3 className="mb-2 text-xs font-semibold">
             Nouvelle connexion
           </h3>
           <div className="flex flex-col gap-2">
@@ -189,16 +194,17 @@ export function SftpConnectDialog({ open, onClose, onConnect }: SftpConnectDialo
               onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
               className="h-8 text-sm"
             />
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            <label className="flex items-center gap-2 py-1 text-sm">
               <input
                 type="checkbox"
+                className="size-4"
                 checked={saveConnection}
                 onChange={(e) => setSaveConnection(e.target.checked)}
               />
               Enregistrer cette connexion
             </label>
             {error && <p className="text-xs text-destructive">{error}</p>}
-            <Button onClick={handleSubmit} size="sm" className="mt-1">
+            <Button onClick={handleSubmit} className="mt-1">
               Se connecter
             </Button>
           </div>

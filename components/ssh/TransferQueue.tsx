@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
 export interface TransferItem {
@@ -35,12 +36,15 @@ export function TransferQueue({ transfers, onCancel, onRetry, onDismiss }: Trans
   if (transfers.length === 0) return null;
 
   return (
-    <div className="flex max-h-40 shrink-0 flex-col gap-1 overflow-y-auto border-t bg-muted/30 p-2">
+    <div className="win-scroll flex max-h-40 shrink-0 flex-col gap-1 overflow-y-auto px-1 pb-1">
       {transfers.map((t) => {
         const pct = t.totalSize > 0 ? Math.min(100, (t.transferred / t.totalSize) * 100) : 0;
         return (
-          <div key={t.id} className="flex items-center gap-2 rounded-md bg-card px-2 py-1 text-xs">
-            <span className="shrink-0">{t.direction === "upload" ? "⬆️" : "⬇️"}</span>
+          <div key={t.id} className="flex items-center gap-2.5 rounded-md border bg-card px-3 py-1.5 text-xs">
+            <Icon
+              name={t.direction === "upload" ? "upload" : "download"}
+              className="text-sm text-muted-foreground"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate font-medium">{t.name}</span>
@@ -50,14 +54,14 @@ export function TransferQueue({ transfers, onCancel, onRetry, onDismiss }: Trans
                     : `${formatSize(t.transferred)} / ${formatSize(t.totalSize)}`}
                 </span>
               </div>
-              <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
+              <div className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-muted">
                 <div
                   className={cn(
                     "h-full rounded-full transition-all",
                     t.status === "error"
-                      ? "bg-red-500"
+                      ? "bg-destructive"
                       : t.status === "complete"
-                        ? "bg-green-500"
+                        ? "bg-green-600"
                         : "bg-primary"
                   )}
                   style={{ width: `${t.status === "complete" ? 100 : pct}%` }}
@@ -67,7 +71,7 @@ export function TransferQueue({ transfers, onCancel, onRetry, onDismiss }: Trans
             {t.status === "in-progress" && (
               <button
                 onClick={() => onCancel(t.id)}
-                className="shrink-0 rounded px-1.5 py-0.5 hover:bg-accent"
+                className="win-control h-6 shrink-0 rounded-md px-2"
               >
                 Annuler
               </button>
@@ -75,7 +79,7 @@ export function TransferQueue({ transfers, onCancel, onRetry, onDismiss }: Trans
             {t.status === "error" && (
               <button
                 onClick={() => onRetry(t.id)}
-                className="shrink-0 rounded px-1.5 py-0.5 hover:bg-accent"
+                className="win-control h-6 shrink-0 rounded-md px-2"
               >
                 Reessayer
               </button>
@@ -83,10 +87,10 @@ export function TransferQueue({ transfers, onCancel, onRetry, onDismiss }: Trans
             {(t.status === "complete" || t.status === "error" || t.status === "cancelled") && (
               <button
                 onClick={() => onDismiss(t.id)}
-                className="shrink-0 rounded p-0.5 hover:bg-accent"
+                className="win-icon-btn size-6"
                 aria-label="Fermer"
               >
-                ✕
+                <Icon name="close" className="text-[0.6rem]" />
               </button>
             )}
           </div>

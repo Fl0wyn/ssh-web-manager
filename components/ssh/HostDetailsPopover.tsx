@@ -47,11 +47,11 @@ export function HostDetailsPopover({ hostAlias, x, y, onClose }: HostDetailsPopo
 
   return (
     <div
-      className="fixed z-50 min-w-80 select-text rounded-lg border bg-popover p-4 text-sm shadow-lg"
+      className="win-flyout fixed z-50 min-w-80 p-4 text-sm select-text"
       style={{ top: y, left: x }}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="mb-2 text-base font-semibold">{hostAlias}</div>
+      <div className="mb-3 text-base font-semibold">{hostAlias}</div>
       {error ? (
         <div className="text-sm text-destructive">{error}</div>
       ) : !details ? (

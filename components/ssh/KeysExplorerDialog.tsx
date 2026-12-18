@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 
@@ -73,29 +74,30 @@ export function KeysExplorerDialog({ open, onClose }: KeysExplorerDialogProps) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6">
-      <div className="flex h-full max-h-160 w-full max-w-3xl overflow-hidden rounded-lg border bg-card shadow-lg">
-        <div className="flex w-56 shrink-0 flex-col border-r">
-          <div className="flex h-11 shrink-0 items-center justify-between border-b px-3">
-            <h2 className="text-sm font-semibold">🔑 Cles SSH</h2>
+    <div className="win-smoke">
+      <div className="win-dialog flex h-full max-h-160 w-full max-w-3xl">
+        <div className="flex w-60 shrink-0 flex-col bg-background">
+          <div className="win-dialog-header">
+            <h2 className="win-dialog-title">
+              <Icon name="key" />
+              Cles SSH
+            </h2>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+          <div className="win-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-2">
             {loading ? (
               <div className="p-3 text-sm text-muted-foreground">Chargement...</div>
             ) : entries.length === 0 ? (
               <div className="p-3 text-sm text-muted-foreground">Aucun fichier.</div>
             ) : (
-              <ul className="flex flex-col gap-px">
+              <ul className="flex flex-col gap-0.5">
                 {entries.map((entry) => (
                   <li key={entry.name}>
                     <button
                       onClick={() => selectEntry(entry.name)}
-                      className={cn(
-                        "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
-                        selected === entry.name && "bg-accent text-accent-foreground"
-                      )}
+                      data-selected={selected === entry.name}
+                      className={cn("win-row win-pill h-8 w-full")}
                     >
-                      <span className="shrink-0">🔑</span>
+                      <Icon name="key" className="text-muted-foreground" />
                       <span className="truncate">{entry.name}</span>
                     </button>
                   </li>
@@ -105,31 +107,32 @@ export function KeysExplorerDialog({ open, onClose }: KeysExplorerDialogProps) {
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex h-11 shrink-0 items-center justify-between border-b px-3">
-            <span className="truncate text-sm font-medium text-muted-foreground">
+        <div className="flex min-w-0 flex-1 flex-col border-l">
+          <div className="win-dialog-header">
+            <span className="truncate text-sm text-muted-foreground">
               {selected ?? "Selectionnez un fichier"}
             </span>
             <div className="flex items-center gap-1">
               {selected && content && (
                 <button
                   onClick={handleCopy}
-                  className="flex items-center gap-1 rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  className="win-icon-btn"
                   aria-label="Copier"
+                  title="Copier"
                 >
-                  <span className="text-base leading-none">{copied ? "✅" : "📋"}</span>
+                  <Icon name={copied ? "check" : "copy"} />
                 </button>
               )}
               <button
                 onClick={onClose}
-                className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                className="win-icon-btn"
                 aria-label="Fermer"
               >
-                <span className="text-base leading-none">✕</span>
+                <Icon name="close" className="text-xs" />
               </button>
             </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-auto p-3">
+          <div className="win-scroll min-h-0 flex-1 overflow-auto px-4 pb-4">
             {!selected ? (
               <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                 Choisissez une cle publique a gauche pour l&apos;afficher.
@@ -141,7 +144,7 @@ export function KeysExplorerDialog({ open, onClose }: KeysExplorerDialogProps) {
             ) : error ? (
               <div className="text-sm text-destructive">{error}</div>
             ) : (
-              <pre className="whitespace-pre-wrap break-all font-mono text-xs leading-relaxed">
+              <pre className="rounded-md border bg-card p-3 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap select-text">
                 {content}
               </pre>
             )}

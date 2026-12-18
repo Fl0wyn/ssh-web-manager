@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/icon";
 import { useMemo, useState, type MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 
@@ -88,33 +89,37 @@ export function ExplorerPanel({
   }
 
   return (
-    <div className="flex min-h-0 flex-col overflow-hidden rounded-md border bg-card">
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b bg-muted/40 px-2 py-1.5">
-        <span className="text-xs font-semibold text-muted-foreground">{title}</span>
+    <div className="flex min-h-0 flex-col overflow-hidden rounded-lg border bg-card">
+      <div className="flex h-10 shrink-0 items-center justify-between gap-2 pr-2 pl-3">
+        <span className="text-sm font-semibold">{title}</span>
         {headerActions}
       </div>
-      <div className="flex shrink-0 items-center gap-1 border-b px-2 py-1">
+      <div className="flex shrink-0 items-center gap-1 border-b px-2 pb-2">
         <button
           onClick={onNavigateUp}
           disabled={!canNavigateUp}
-          className="rounded p-1 text-xs hover:bg-accent disabled:opacity-40"
+          className="win-icon-btn size-7"
           aria-label="Dossier parent"
+          title="Dossier parent"
         >
-          ⬆️
+          <Icon name="up" className="text-xs" />
         </button>
-        <span className="truncate text-xs text-muted-foreground" title={currentPath}>
-          {currentPath}
+        <span
+          className="flex h-7 min-w-0 flex-1 items-center rounded-md border bg-background px-2 text-xs text-muted-foreground"
+          title={currentPath}
+        >
+          <span className="truncate">{currentPath}</span>
         </span>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="win-scroll min-h-0 flex-1 overflow-y-auto p-1">
         {loading ? (
           <div className="p-3 text-sm text-muted-foreground">Chargement...</div>
         ) : error ? (
-          <div className="p-3 text-sm text-red-500">{error}</div>
+          <div className="p-3 text-sm text-destructive">{error}</div>
         ) : sorted.length === 0 ? (
           <div className="p-3 text-sm text-muted-foreground">Dossier vide.</div>
         ) : (
-          <table className="w-full text-sm">
+          <table className="w-full border-separate border-spacing-0 text-sm">
             <tbody>
               {sorted.map((entry, index) => (
                 <tr
@@ -122,16 +127,20 @@ export function ExplorerPanel({
                   onClick={(e) => handleRowClick(e, entry, index)}
                   onDoubleClick={() => entry.type === "dir" && onNavigate(entry.name)}
                   className={cn(
-                    "cursor-pointer select-none",
+                    "cursor-pointer select-none [&>td:first-child]:rounded-l-md [&>td:last-child]:rounded-r-md",
                     selected.has(entry.name)
-                      ? "bg-accent text-accent-foreground"
-                      : "hover:bg-accent/50"
+                      ? "[&>td]:bg-muted"
+                      : "[&>td]:hover:bg-accent/60"
                   )}
                 >
-                  <td className="flex items-center gap-1.5 px-2 py-1">
-                    <span className="shrink-0">
-                      {entry.type === "dir" ? "📁" : entry.type === "symlink" ? "🔗" : "📄"}
-                    </span>
+                  <td className="flex items-center gap-2 px-2 py-1">
+                    <Icon
+                      name={entry.type === "dir" ? "folder" : entry.type === "symlink" ? "link" : "file"}
+                      className={cn(
+                        "text-base",
+                        entry.type === "dir" ? "text-amber-500" : "text-muted-foreground"
+                      )}
+                    />
                     <span className="truncate">{entry.name}</span>
                   </td>
                   <td className="whitespace-nowrap px-2 py-1 text-right text-xs text-muted-foreground">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/icon";
 import { useEffect } from "react";
 
 interface HostContextMenuProps {
@@ -40,11 +41,11 @@ export function HostContextMenu({
 
   return (
     <div
-      className="fixed z-50 min-w-52 rounded-md border bg-popover p-1 text-sm shadow-lg"
+      className="win-flyout fixed z-50 min-w-56 p-1 text-sm"
       style={{ top: y, left: x }}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+      <div className="px-2.5 py-1.5 text-xs font-semibold text-muted-foreground">
         {hostAlias}
       </div>
       <button
@@ -52,9 +53,9 @@ export function HostContextMenu({
           onToggleFavorite();
           onClose();
         }}
-        className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-accent hover:text-accent-foreground"
+        className="win-row h-8 w-full"
       >
-        <span className="w-4 text-center">{isFavorite ? "☆" : "⭐"}</span>
+        <Icon name={isFavorite ? "starOutline" : "star"} className="w-4 text-center" />
         {isFavorite ? "Retirer des favoris" : "Ajouter aux favoris"}
       </button>
       <button
@@ -62,9 +63,9 @@ export function HostContextMenu({
           onShowDetails();
           onClose();
         }}
-        className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-accent hover:text-accent-foreground"
+        className="win-row h-8 w-full"
       >
-        <span className="w-4 text-center">ℹ️</span>
+        <Icon name="info" className="w-4 text-center" />
         Afficher les details
       </button>
       <button
@@ -72,9 +73,9 @@ export function HostContextMenu({
           onOpenExternalTerminal();
           onClose();
         }}
-        className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-accent hover:text-accent-foreground"
+        className="win-row h-8 w-full"
       >
-        <span className="w-4 text-center">🖥️</span>
+        <Icon name="terminal" className="w-4 text-center" />
         Ouvrir dans le terminal
       </button>
     </div>

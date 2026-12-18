@@ -4,6 +4,7 @@ import { useMemo, useState, type MouseEvent } from "react";
 import { useFavorites } from "@/lib/use-favorites";
 import { HostContextMenu } from "@/components/ssh/HostContextMenu";
 import { HostDetailsPopover } from "@/components/ssh/HostDetailsPopover";
+import { Icon } from "@/components/ui/icon";
 import type { HostEntry } from "@/types/ssh";
 
 export type HostListMode = "terminal" | "explorer";
@@ -74,9 +75,11 @@ export function HostList({
   }, [hosts, isFavorite]);
 
   return (
-    <div className="flex min-h-0 flex-col gap-2 border-r bg-card p-2">
+    // Volet de navigation façon Paramètres Windows 11 : posé directement sur le
+    // Mica, sans carte ni bordure ; chaque host est un NavigationViewItem.
+    <div className="flex min-h-0 flex-col gap-1 px-2 pb-2">
       <div className="sidebar-scroll min-h-0 flex-1 overflow-y-auto">
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-0.5">
           {filtered.map((host, index) => {
             const favorite = isFavorite(host.name);
             const previousWasFavorite =
@@ -84,18 +87,19 @@ export function HostList({
             const showSeparator = index > 0 && previousWasFavorite && !favorite;
             return (
               <li key={host.name} className="contents">
-                {showSeparator && <hr className="my-1 border-border" />}
+                {showSeparator && <hr className="mx-1 my-1 border-border" />}
                 <div className="group flex items-center">
                   <button
                     onClick={() => handleClick(host.name)}
                     onContextMenu={(e) => handleContextMenu(e, host.name)}
-                    className="relative flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:scale-y-0 before:rounded-full before:bg-primary before:transition-transform hover:bg-accent hover:text-accent-foreground hover:before:scale-y-100"
+                    className="win-row win-pill min-h-9 min-w-0 flex-1 py-1.5"
                   >
-                    <span className="shrink-0 text-sm leading-none">
-                      {mode === "explorer" ? "📁" : "🖥️"}
-                    </span>
+                    <Icon
+                      name={mode === "explorer" ? "folder" : "terminal"}
+                      className="text-base text-muted-foreground"
+                    />
                     <span className="flex min-w-0 flex-col leading-tight">
-                      <span className="truncate font-medium">{host.name}</span>
+                      <span className="truncate">{host.name}</span>
                       {host.description && (
                         <span className="truncate text-xs text-muted-foreground">
                           {host.description}
@@ -103,9 +107,7 @@ export function HostList({
                       )}
                     </span>
                     {favorite && (
-                      <span className="ml-auto shrink-0 text-sm leading-none text-amber-500">
-                        ⭐
-                      </span>
+                      <Icon name="star" className="ml-auto text-xs text-amber-500" />
                     )}
                   </button>
                 </div>
@@ -113,40 +115,24 @@ export function HostList({
             );
           })}
           {filtered.length === 0 && (
-            <li className="px-2 py-3 text-sm text-muted-foreground">
+            <li className="px-2.5 py-3 text-sm text-muted-foreground">
               Aucun host trouve.
             </li>
           )}
         </ul>
       </div>
       <div className="flex shrink-0 items-center justify-between gap-1 border-t pt-2">
-        <button
-          onClick={onOpenKeys}
-          title="Cles SSH"
-          className="flex size-8 items-center justify-center rounded-md text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
-        >
-          <span aria-hidden>🔑</span>
+        <button onClick={onOpenKeys} title="Cles SSH" className="win-icon-btn">
+          <Icon name="key" />
         </button>
-        <button
-          onClick={onOpenConfig}
-          title="Editer la config"
-          className="flex size-8 items-center justify-center rounded-md text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
-        >
-          <span aria-hidden>⚙️</span>
+        <button onClick={onOpenConfig} title="Editer la config" className="win-icon-btn">
+          <Icon name="settings" />
         </button>
-        <button
-          onClick={onOpenHistory}
-          title="Historique"
-          className="flex size-8 items-center justify-center rounded-md text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
-        >
-          <span aria-hidden>🕘</span>
+        <button onClick={onOpenHistory} title="Historique" className="win-icon-btn">
+          <Icon name="history" />
         </button>
-        <button
-          onClick={onOpenSftpConnect}
-          title="Connexion SFTP"
-          className="flex size-8 items-center justify-center rounded-md text-sm transition-colors hover:bg-primary/10 hover:text-primary"
-        >
-          <span aria-hidden>📁</span>
+        <button onClick={onOpenSftpConnect} title="Connexion SFTP" className="win-icon-btn">
+          <Icon name="folder" />
         </button>
       </div>
       {contextMenu && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExplorerPanel, type PanelEntry } from "@/components/ssh/ExplorerPanel";
 import { TransferQueue, type TransferItem } from "@/components/ssh/TransferQueue";
@@ -397,7 +398,7 @@ export function Explorer({ hostAlias, credentials, active, onStatusChange }: Exp
 
   return (
     <div className={active ? "flex h-full w-full flex-col" : "hidden h-full w-full"}>
-      <div className="grid min-h-0 flex-1 grid-cols-2 gap-2 p-2">
+      <div className="grid min-h-0 flex-1 grid-cols-2 gap-2 p-1">
         <ExplorerPanel
           title="Local"
           currentPath={localPath}
@@ -413,9 +414,10 @@ export function Explorer({ hostAlias, credentials, active, onStatusChange }: Exp
             <button
               onClick={handleUploadSelected}
               disabled={localSelected.size === 0}
-              className="rounded px-1.5 py-0.5 text-xs hover:bg-accent disabled:opacity-40"
+              className="win-control flex h-6 items-center gap-1.5 rounded-md px-2 text-xs disabled:opacity-40"
             >
-              Envoyer ⬆️
+              <Icon name="upload" />
+              Envoyer
             </button>
           }
         />
@@ -434,9 +436,10 @@ export function Explorer({ hostAlias, credentials, active, onStatusChange }: Exp
             <button
               onClick={handleDownloadSelected}
               disabled={remoteSelected.size === 0}
-              className="rounded px-1.5 py-0.5 text-xs hover:bg-accent disabled:opacity-40"
+              className="win-control flex h-6 items-center gap-1.5 rounded-md px-2 text-xs disabled:opacity-40"
             >
-              Recevoir ⬇️
+              <Icon name="download" />
+              Recevoir
             </button>
           }
         />
@@ -448,21 +451,23 @@ export function Explorer({ hostAlias, credentials, active, onStatusChange }: Exp
         onDismiss={handleDismissTransfer}
       />
       {passphrasePrompt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-80 rounded-md border bg-card p-4 shadow-lg">
-            <p className="mb-2 text-sm">{passphrasePrompt}</p>
+        <div className="win-smoke">
+          <div className="win-dialog w-80">
+            <div className="p-4">
+            <p className="mb-3 text-sm font-semibold">{passphrasePrompt}</p>
             <input
               type="password"
               autoFocus
               value={passphraseInput}
               onChange={(e) => setPassphraseInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && submitPassphrase()}
-              className="mb-3 w-full rounded border bg-background px-2 py-1 text-sm"
+              className="win-field h-8 w-full rounded-md px-3 text-sm"
             />
-            <div className="flex justify-end gap-2">
+            </div>
+            <div className="win-dialog-footer">
               <button
                 onClick={submitPassphrase}
-                className="rounded bg-primary px-3 py-1 text-sm text-primary-foreground"
+                className="win-accent h-8 min-w-28 rounded-md px-4 text-sm"
               >
                 Valider
               </button>

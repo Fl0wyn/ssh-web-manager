@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 
@@ -67,20 +68,23 @@ export function ConfigEditorDialog({ open, onClose, onSaved }: ConfigEditorDialo
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6">
-      <div className="flex h-full max-h-180 w-full max-w-3xl flex-col rounded-lg border bg-card shadow-lg">
-        <div className="flex shrink-0 items-center justify-between border-b px-4 py-3">
-          <h2 className="text-sm font-semibold">⚙️ ~/.ssh/config</h2>
+    <div className="win-smoke">
+      <div className="win-dialog flex h-full max-h-180 w-full max-w-3xl flex-col">
+        <div className="win-dialog-header">
+          <h2 className="win-dialog-title">
+            <Icon name="settings" />
+            ~/.ssh/config
+          </h2>
           <button
             onClick={onClose}
-            className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            className="win-icon-btn"
             aria-label="Fermer"
           >
-            <span className="text-base leading-none">✕</span>
+            <Icon name="close" className="text-xs" />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-hidden p-4">
+        <div className="min-h-0 flex-1 overflow-hidden px-4 pb-4">
           {loading ? (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               Chargement...
@@ -90,7 +94,7 @@ export function ConfigEditorDialog({ open, onClose, onSaved }: ConfigEditorDialo
               value={content}
               onChange={(e) => setContent(e.target.value)}
               spellCheck={false}
-              className="h-full w-full resize-none rounded-md border bg-background p-3 font-mono text-xs leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="win-field win-scroll h-full w-full resize-none rounded-md p-3 font-mono text-xs leading-relaxed"
             />
           )}
         </div>
@@ -101,12 +105,12 @@ export function ConfigEditorDialog({ open, onClose, onSaved }: ConfigEditorDialo
           </div>
         )}
 
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t px-4 py-3">
-          <Button variant="outline" onClick={onClose} disabled={saving}>
-            Annuler
-          </Button>
-          <Button onClick={handleSave} disabled={loading || saving}>
+        <div className="win-dialog-footer">
+          <Button onClick={handleSave} disabled={loading || saving} className="min-w-32">
             {saving ? "Enregistrement..." : "Enregistrer"}
+          </Button>
+          <Button variant="outline" onClick={onClose} disabled={saving} className="min-w-32">
+            Annuler
           </Button>
         </div>
       </div>

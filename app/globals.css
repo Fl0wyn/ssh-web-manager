@@ -6,8 +6,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Segoe UI Variable", "Segoe UI", var(--font-geist-sans), system-ui, sans-serif;
-  --font-mono: "Cascadia Code", "Consolas", var(--font-geist-mono), monospace;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "Cascadia Mono", "Consolas", var(--font-geist-mono), monospace;
+  /* Police d'icônes système de Windows 11 (repli Windows 10 : MDL2, mêmes codepoints). */
+  --font-icon: "Segoe Fluent Icons", "Segoe MDL2 Assets";
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -25,80 +27,103 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   --color-surface: var(--surface);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
+  --color-layer: var(--layer);
+  /* Géométrie WinUI : 4px pour les contrôles/lignes, 8px pour cartes, dialogues et flyouts. */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
+  /* Élévations Fluent : carte (2), flyout (16), dialogue (64). */
+  --shadow-xs: 0 1px 1px rgb(0 0 0 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow-lg: 0 8px 16px rgb(0 0 0 / 0.14);
+  --shadow-2xl: 0 32px 64px rgb(0 0 0 / 0.19), 0 2px 21px rgb(0 0 0 / 0.15);
 }
 
 :root {
-  /* Windows 11 / Fluent Design: coins à 8px (XSmall/Small control radius),
-     accent bleu Windows par défaut (#0078D4), neutres gris froids. */
-  --radius: 0.5rem;
-  --background: oklch(0.973 0.002 260);
-  --foreground: oklch(0.18 0.01 260);
-  --surface: oklch(1 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.01 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.01 260);
-  --primary: oklch(0.531 0.172 254.6);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.933 0.003 260);
-  --secondary-foreground: oklch(0.22 0.01 260);
-  --muted: oklch(0.92 0.004 260);
-  --muted-foreground: oklch(0.46 0.012 260);
-  --accent: oklch(0.91 0.006 254.6);
-  --accent-foreground: oklch(0.22 0.01 260);
-  --destructive: oklch(0.584 0.22 27.5);
-  --border: oklch(0.85 0.006 260);
-  --input: oklch(0.85 0.006 260);
-  --ring: oklch(0.531 0.172 254.6);
+  /* Windows 11 (WinUI 3), thème clair.
+     - --background / --mica : fond de fenêtre "Mica" (barre latérale, bande d'onglets)
+     - --layer : zone de contenu posée sur le Mica
+     - --card : cartes posées sur le layer
+     - --accent / --muted : remplissages "subtle" neutres à faible alpha (survol, sélection)
+     - --primary : couleur d'accentuation (rouge, comme sur la capture des Paramètres) */
+  --background: #f3f3f3;
+  --mica: linear-gradient(135deg, #eaf1f5 0%, #f3f3f3 45%, #eff4f2 100%);
+  --foreground: #1b1b1b;
+  --layer: #f9f9f9;
+  --surface: #f9f9f9;
+  --card: #ffffff;
+  --card-foreground: #1b1b1b;
+  --popover: #fbfbfb;
+  --popover-foreground: #1b1b1b;
+  --primary: #c42b1c;
+  --primary-hover: #cb4133;
+  --primary-pressed: #d1554a;
+  --primary-foreground: #ffffff;
+  --secondary: #fbfbfb;
+  --secondary-foreground: #1b1b1b;
+  --muted: rgb(0 0 0 / 0.06);
+  --muted-foreground: #5f5f5f;
+  --accent: rgb(0 0 0 / 0.055);
+  --accent-foreground: #1b1b1b;
+  --destructive: #c42b1c;
+  --border: rgb(0 0 0 / 0.09);
+  --input: rgb(0 0 0 / 0.09);
+  --ring: #c42b1c;
+
+  --control: rgb(255 255 255 / 0.7);
+  --control-hover: rgb(246 246 246 / 0.8);
+  --control-pressed: rgb(240 240 240 / 0.7);
+  --control-stroke: rgb(0 0 0 / 0.09);
+  --control-stroke-strong: rgb(0 0 0 / 0.2);
+  --field-stroke-bottom: rgb(0 0 0 / 0.45);
+  --field-focus: #ffffff;
+  --accent-stroke: rgb(255 255 255 / 0.08);
+  --accent-stroke-strong: rgb(0 0 0 / 0.4);
+  --smoke: rgb(0 0 0 / 0.3);
+  --dialog-stroke: rgb(0 0 0 / 0.18);
 }
 
 .dark {
-  --background: oklch(0.145 0.004 260);
-  --foreground: oklch(0.96 0.002 260);
-  --surface: oklch(0.19 0.004 260);
-  --card: oklch(0.19 0.004 260);
-  --card-foreground: oklch(0.96 0.002 260);
-  --popover: oklch(0.19 0.004 260);
-  --popover-foreground: oklch(0.96 0.002 260);
-  --primary: oklch(0.68 0.145 254.6);
-  --primary-foreground: oklch(0.1 0 0);
-  --secondary: oklch(0.24 0.006 260);
-  --secondary-foreground: oklch(0.96 0.002 260);
-  --muted: oklch(0.24 0.006 260);
-  --muted-foreground: oklch(0.63 0.012 260);
-  --accent: oklch(0.27 0.014 254.6);
-  --accent-foreground: oklch(0.96 0.002 260);
-  --destructive: oklch(0.65 0.2 22.216);
-  --border: oklch(0.29 0.008 260);
-  --input: oklch(0.29 0.008 260);
-  --ring: oklch(0.68 0.145 254.6);
+  --background: #202020;
+  --mica: linear-gradient(135deg, #1d2024 0%, #202020 45%, #1e2221 100%);
+  --foreground: #ffffff;
+  --layer: #272727;
+  --surface: #272727;
+  --card: #2f2f2f;
+  --card-foreground: #ffffff;
+  --popover: #2c2c2c;
+  --popover-foreground: #ffffff;
+  --primary: #ff99a4;
+  --primary-hover: #f28e99;
+  --primary-pressed: #e3838e;
+  --primary-foreground: #1b1b1b;
+  --secondary: #2f2f2f;
+  --secondary-foreground: #ffffff;
+  --muted: rgb(255 255 255 / 0.07);
+  --muted-foreground: #b8b8b8;
+  --accent: rgb(255 255 255 / 0.07);
+  --accent-foreground: #ffffff;
+  --destructive: #ff99a4;
+  --border: rgb(255 255 255 / 0.09);
+  --input: rgb(255 255 255 / 0.09);
+  --ring: #ff99a4;
+
+  --control: rgb(255 255 255 / 0.06);
+  --control-hover: rgb(255 255 255 / 0.09);
+  --control-pressed: rgb(255 255 255 / 0.035);
+  --control-stroke: rgb(255 255 255 / 0.09);
+  --control-stroke-strong: rgb(255 255 255 / 0.07);
+  --field-stroke-bottom: rgb(255 255 255 / 0.54);
+  --field-focus: #1e1e1e;
+  --accent-stroke: rgb(255 255 255 / 0.08);
+  --accent-stroke-strong: rgb(0 0 0 / 0.14);
+  --smoke: rgb(0 0 0 / 0.45);
+  --dialog-stroke: rgb(255 255 255 / 0.12);
 }
 
 @layer base {
-  /* Ombres Fluent : fines, resserrées, peu diffuses — pas les ombres larges
-     et douces de shadcn par défaut. */
-  :root {
-    --shadow-color: 220 30% 4%;
-  }
-  .shadow-xs {
-    box-shadow: 0 1px 2px hsl(var(--shadow-color) / 0.06);
-  }
-  .shadow-sm {
-    box-shadow:
-      0 1px 2px hsl(var(--shadow-color) / 0.07),
-      0 0 0 1px hsl(var(--shadow-color) / 0.03);
-  }
-  .shadow-lg {
-    box-shadow:
-      0 4px 12px hsl(var(--shadow-color) / 0.14),
-      0 0 0 1px hsl(var(--shadow-color) / 0.04);
-  }
-
   * {
     @apply border-border outline-ring/50;
   }
@@ -112,9 +137,130 @@
   }
   html {
     font-size: 18px;
+    color-scheme: light;
+    accent-color: var(--primary);
+  }
+  html.dark {
+    color-scheme: dark;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    background: var(--mica), var(--background);
+  }
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+/* Briques WinUI réutilisées par les composants (boutons, champs, lignes de
+   liste, flyouts, dialogues) — définies une seule fois ici. */
+@layer components {
+  /* Bouton standard : remplissage clair, liseré fin, bord inférieur plus marqué. */
+  .win-control {
+    background-color: var(--control);
+    border: 1px solid var(--control-stroke);
+    border-bottom-color: var(--control-stroke-strong);
+    color: var(--foreground);
+  }
+  .win-control:hover:not(:disabled) {
+    background-color: var(--control-hover);
+  }
+  .win-control:active:not(:disabled) {
+    background-color: var(--control-pressed);
+    border-bottom-color: var(--control-stroke);
+    color: var(--muted-foreground);
+  }
+
+  /* Bouton d'accentuation. */
+  .win-accent {
+    background-color: var(--primary);
+    border: 1px solid var(--accent-stroke);
+    border-bottom-color: var(--accent-stroke-strong);
+    color: var(--primary-foreground);
+  }
+  .win-accent:hover:not(:disabled) {
+    background-color: var(--primary-hover);
+  }
+  .win-accent:active:not(:disabled) {
+    background-color: var(--primary-pressed);
+    border-bottom-color: var(--accent-stroke);
+  }
+
+  /* Champ de saisie : trait inférieur qui passe à l'accent (2px) au focus. */
+  .win-field {
+    background-color: var(--control);
+    border: 1px solid var(--control-stroke);
+    border-bottom-color: var(--field-stroke-bottom);
+    outline: none;
+    transition: background-color 0.1s;
+  }
+  .win-field:hover:not(:disabled):not(:focus) {
+    background-color: var(--control-hover);
+  }
+  .win-field:focus {
+    background-color: var(--field-focus);
+    border-bottom-color: var(--primary);
+    box-shadow: inset 0 -1px 0 var(--primary);
+  }
+
+  /* Ligne de liste / élément de navigation. */
+  .win-row {
+    @apply relative flex items-center gap-2.5 rounded-md px-2.5 text-left text-sm transition-colors hover:bg-accent active:bg-accent/60 active:text-muted-foreground;
+  }
+  .win-row[data-selected="true"] {
+    @apply bg-accent;
+  }
+  /* Pastille d'accent verticale à gauche (élément sélectionné / survolé). */
+  .win-pill::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 3px;
+    height: 16px;
+    border-radius: 9999px;
+    background-color: var(--primary);
+    transform: translateY(-50%) scaleY(0);
+    transition: transform 0.15s cubic-bezier(0, 0, 0, 1);
+  }
+  .win-pill:hover::before,
+  .win-pill[data-selected="true"]::before {
+    transform: translateY(-50%) scaleY(1);
+  }
+  .win-pill:active::before {
+    transform: translateY(-50%) scaleY(0.6);
+  }
+
+  /* Bouton icône discret (barre de commandes, bouton fermer). */
+  .win-icon-btn {
+    @apply flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground active:bg-accent/60 disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  /* Voile + dialogue (ContentDialog). */
+  .win-smoke {
+    @apply fixed inset-0 z-50 flex items-center justify-center p-6;
+    background-color: var(--smoke);
+  }
+  .win-dialog {
+    @apply overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-2xl;
+    border: 1px solid var(--dialog-stroke);
+  }
+  .win-dialog-header {
+    @apply flex h-12 shrink-0 items-center justify-between gap-2 pr-2 pl-4;
+  }
+  .win-dialog-title {
+    @apply flex items-center gap-2.5 text-sm font-semibold;
+  }
+  .win-dialog-footer {
+    @apply flex shrink-0 items-center justify-end gap-2 border-t bg-background px-4 py-3;
+  }
+
+  /* Flyout / menu contextuel (acrylique). */
+  .win-flyout {
+    @apply rounded-lg text-popover-foreground shadow-lg backdrop-blur-2xl backdrop-saturate-150;
+    background-color: color-mix(in srgb, var(--popover) 86%, transparent);
+    border: 1px solid var(--dialog-stroke);
   }
 }
 
@@ -152,12 +298,15 @@
   background-color: rgba(255, 255, 255, 0.32);
 }
 
-.sidebar-scroll {
-  scrollbar-color: color-mix(in oklch, var(--foreground) 20%, transparent) transparent;
+/* Barres de défilement fines façon Windows 11 pour tout le chrome de l'app. */
+.sidebar-scroll,
+.win-scroll {
+  scrollbar-color: color-mix(in oklch, var(--foreground) 28%, transparent) transparent;
   scrollbar-width: thin;
 }
 
-.sidebar-scroll::-webkit-scrollbar {
+.sidebar-scroll::-webkit-scrollbar,
+.win-scroll::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
@@ -165,23 +314,27 @@
 .sidebar-scroll::-webkit-scrollbar-button,
 .sidebar-scroll::-webkit-scrollbar-button:single-button,
 .sidebar-scroll::-webkit-scrollbar-button:start,
-.sidebar-scroll::-webkit-scrollbar-button:end {
+.sidebar-scroll::-webkit-scrollbar-button:end,
+.win-scroll::-webkit-scrollbar-button {
   display: none;
   width: 0;
   height: 0;
 }
 
-.sidebar-scroll::-webkit-scrollbar-track {
+.sidebar-scroll::-webkit-scrollbar-track,
+.win-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.sidebar-scroll::-webkit-scrollbar-thumb {
-  background-color: color-mix(in oklch, var(--foreground) 20%, transparent);
+.sidebar-scroll::-webkit-scrollbar-thumb,
+.win-scroll::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklch, var(--foreground) 28%, transparent);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 
-.sidebar-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(in oklch, var(--foreground) 35%, transparent);
+.sidebar-scroll::-webkit-scrollbar-thumb:hover,
+.win-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklch, var(--foreground) 45%, transparent);
 }

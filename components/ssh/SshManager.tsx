@@ -8,6 +8,7 @@ import { KeysExplorerDialog } from "@/components/ssh/KeysExplorerDialog";
 import { HistoryDialog } from "@/components/ssh/HistoryDialog";
 import { SftpConnectDialog } from "@/components/ssh/SftpConnectDialog";
 import { ZoomGuard } from "@/components/ssh/ZoomGuard";
+import { Icon } from "@/components/ui/icon";
 import { useHistory } from "@/lib/use-history";
 import { cn } from "@/lib/utils";
 import type { HostEntry } from "@/types/ssh";
@@ -97,30 +98,29 @@ export function SshManager({ hosts: initialHosts }: SshManagerProps) {
     <div className="flex h-screen w-screen flex-col overflow-hidden">
       <ZoomGuard />
       <div className="grid min-h-0 flex-1 grid-cols-[240px_1fr] grid-rows-[48px_1fr]">
-        <div className="flex h-12 shrink-0 items-center border-b bg-card px-2">
-          <div className="flex shrink-0 gap-1 rounded-md bg-muted p-1">
-            <button
-              onClick={() => setListMode("terminal")}
-              className={cn(
-                "rounded-sm px-3 py-1 text-xs font-medium transition-colors",
-                listMode === "terminal"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Shell
-            </button>
-            <button
-              onClick={() => setListMode("explorer")}
-              className={cn(
-                "rounded-sm px-3 py-1 text-xs font-medium transition-colors",
-                listMode === "explorer"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Explorer
-            </button>
+        {/* Contrôle segmenté WinUI : segment actif = pastille claire + trait d'accent. */}
+        <div className="flex h-full shrink-0 items-center px-2">
+          <div className="flex w-full gap-0.5 rounded-md border bg-muted p-0.5">
+            {(
+              [
+                { mode: "terminal", label: "Shell", icon: "terminal" },
+                { mode: "explorer", label: "Explorer", icon: "folder" },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.mode}
+                onClick={() => setListMode(item.mode)}
+                className={cn(
+                  "relative flex h-7 flex-1 items-center justify-center gap-2 rounded-sm border text-xs transition-colors",
+                  listMode === item.mode
+                    ? "border-border bg-card font-semibold shadow-xs after:absolute after:bottom-0 after:left-1/2 after:h-0.5 after:w-4 after:-translate-x-1/2 after:rounded-full after:bg-primary"
+                    : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
+                )}
+              >
+                <Icon name={item.icon} className="text-[0.8rem]" />
+                {item.label}
+              </button>
+            ))}
           </div>
         </div>
         <div className="col-start-2 row-span-2 row-start-1 min-h-0 min-w-0 overflow-hidden">

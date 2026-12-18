@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/icon";
 import type { HistoryEntry, HistoryStatus } from "@/lib/use-history";
 import { cn } from "@/lib/utils";
 
@@ -55,36 +56,40 @@ export function HistoryDialog({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6">
-      <div className="flex h-full max-h-140 w-full max-w-lg flex-col overflow-hidden rounded-lg border bg-card shadow-lg">
-        <div className="flex h-11 shrink-0 items-center justify-between border-b px-3">
-          <h2 className="text-sm font-semibold">🕘 Historique</h2>
+    <div className="win-smoke">
+      <div className="win-dialog flex h-full max-h-140 w-full max-w-lg flex-col">
+        <div className="win-dialog-header">
+          <h2 className="win-dialog-title">
+            <Icon name="history" />
+            Historique
+          </h2>
           <div className="flex items-center gap-1">
             {history.length > 0 && (
               <button
                 onClick={onClear}
-                className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                className="win-icon-btn"
                 aria-label="Vider l'historique"
+                title="Vider l'historique"
               >
-                <span className="text-base leading-none">🗑️</span>
+                <Icon name="delete" />
               </button>
             )}
             <button
               onClick={onClose}
-              className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+              className="win-icon-btn"
               aria-label="Fermer"
             >
-              <span className="text-base leading-none">✕</span>
+              <Icon name="close" className="text-xs" />
             </button>
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+        <div className="win-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           {history.length === 0 ? (
             <div className="p-3 text-sm text-muted-foreground">
               Aucune connexion recente.
             </div>
           ) : (
-            <ul className="flex flex-col gap-px">
+            <ul className="flex flex-col gap-0.5">
               {history.map((entry) => {
                 const duration =
                   entry.kind === "connection"
@@ -97,7 +102,7 @@ export function HistoryDialog({
                         onOpenSession(entry.hostAlias);
                         onClose();
                       }}
-                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+                      className="win-row w-full py-1.5"
                       title={entry.errorMessage}
                     >
                       <span
@@ -108,14 +113,15 @@ export function HistoryDialog({
                       />
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="flex items-center gap-1.5">
-                          <span className="shrink-0">
-                            {entry.kind === "disconnection" ? "🔌" : "🔗"}
-                          </span>
+                          <Icon
+                            name={entry.kind === "disconnection" ? "plug" : "link"}
+                            className="text-xs text-muted-foreground"
+                          />
                           <span className="truncate font-medium">
                             {entry.hostAlias}
                           </span>
                           <span className="shrink-0 text-xs text-muted-foreground">
-                            {entry.method === "external" ? "🪟 externe" : "🖥️ integre"}
+                            {entry.method === "external" ? "externe" : "integre"}
                           </span>
                         </span>
                         <span className="block truncate text-xs text-muted-foreground">

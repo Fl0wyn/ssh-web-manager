@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { Icon } from "@/components/ui/icon";
 import { Terminal, type ConnectionStatus } from "@/components/ssh/Terminal";
 import { Explorer, type ExplorerStatus } from "@/components/ssh/Explorer";
 import type { SftpPasswordCredentials } from "@/types/sftp";
@@ -534,7 +535,7 @@ export function SessionTabs({ openSignal, onSessionStatusChange }: SessionTabsPr
     <div className="flex h-full min-h-0 flex-col">
       <div
         ref={headerElRef}
-        className="flex min-h-0 shrink-0 items-center gap-1 overflow-x-auto border-b bg-muted/40 px-2 py-1.5"
+        className="win-scroll flex h-[48px] min-h-0 shrink-0 items-end gap-0.5 overflow-x-auto px-2 pt-2 shadow-[inset_0_-1px_0_var(--border)]"
       >
         {order.map((sessionId, index) => {
           const session = sessions[sessionId];
@@ -545,21 +546,26 @@ export function SessionTabs({ openSignal, onSessionStatusChange }: SessionTabsPr
           const isDropHere = dropTarget?.kind === "header-reorder" && dropTarget.index === index;
 
           return (
-            <div key={sessionId} className="flex items-center">
-              {isDropHere && <div className="h-6 w-0.5 shrink-0 rounded-full bg-primary" />}
+            <div key={sessionId} className="flex h-full items-end">
+              {isDropHere && <div className="mb-2 h-5 w-0.5 shrink-0 rounded-full bg-primary" />}
               <div
                 ref={(el) => {
                   if (el) tabElsRef.current.set(sessionId, el);
                   else tabElsRef.current.delete(sessionId);
                 }}
                 className={cn(
-                  "relative flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-sm cursor-pointer transition-colors select-none",
+                  // Onglets façon Windows 11 (Terminal / Explorateur) : coins hauts
+                  // arrondis, l'onglet actif est opaque (couleur du contenu) et
+                  // recouvre le liseré bas de la bande pour fusionner avec lui.
+                  "group/tab relative flex h-full shrink-0 items-center gap-2 rounded-t-lg border border-b-0 pr-1.5 pl-3 text-sm cursor-pointer transition-colors select-none",
                   dragSessionId === sessionId && "opacity-40",
                   isFocused
-                    ? "bg-background font-medium shadow-sm after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-primary"
+                    ? session.kind === "terminal"
+                      ? "border-transparent bg-[#0a0a0a] text-white"
+                      : "border-border bg-layer"
                     : isShown
-                      ? "bg-background/60 text-foreground hover:bg-accent hover:text-accent-foreground"
-                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                      ? "border-transparent bg-accent text-foreground hover:bg-muted"
+                      : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
                 )}
                 onPointerDown={(e) => handleTabPointerDown(e, sessionId)}
                 onClick={() => {
@@ -587,29 +593,36 @@ export function SessionTabs({ openSignal, onSessionStatusChange }: SessionTabsPr
                       "bg-muted-foreground/30"
                   )}
                 />
-                <span className="shrink-0 text-xs">
-                  {session.kind === "explorer" ? "📁" : "🖥️"}
-                </span>
+                <Icon
+                  name={session.kind === "explorer" ? "folder" : "terminal"}
+                  className="text-[0.8rem]"
+                />
                 <span className="max-w-40 truncate">{session.hostAlias}</span>
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     closeSession(sessionId);
                   }}
-                  className="cursor-pointer rounded p-0.5 hover:bg-accent"
+                  aria-label="Fermer l'onglet"
+                  className={cn(
+                    "flex size-6 cursor-pointer items-center justify-center rounded-md",
+                    isFocused && session.kind === "terminal"
+                      ? "text-white/70 hover:bg-white/15 hover:text-white"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                  )}
                 >
-                  <span className="text-xs leading-none">✕</span>
+                  <Icon name="close" className="text-[0.6rem]" />
                 </button>
               </div>
             </div>
           );
         })}
         {dropTarget?.kind === "header-reorder" && dropTarget.index === order.length && (
-          <div className="h-6 w-0.5 shrink-0 rounded-full bg-primary" />
+          <div className="mb-2 h-5 w-0.5 shrink-0 rounded-full bg-primary" />
         )}
       </div>
 
-      <div ref={bodyContainerRef} className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+      <div ref={bodyContainerRef} className="relative min-h-0 min-w-0 flex-1 overflow-hidden border-l bg-layer">
         {leaves.map((leaf) => {
           const rect = leafRectsForRender.get(leaf.id);
           if (!rect) return null;
@@ -626,7 +639,7 @@ export function SessionTabs({ openSignal, onSessionStatusChange }: SessionTabsPr
               className={cn(
                 "overflow-hidden",
                 session?.kind === "terminal" && "bg-[#0a0a0a]",
-                isFocused && "ring-1 ring-inset ring-primary/30"
+                isFocused && leaves.length > 1 && "ring-1 ring-inset ring-primary/50"
               )}
               onPointerDownCapture={() => setFocusedLeafId(leaf.id)}
             >
@@ -638,19 +651,19 @@ export function SessionTabs({ openSignal, onSessionStatusChange }: SessionTabsPr
               {dragSessionId && (
                 <div className="pointer-events-none absolute inset-0 z-20">
                   {edgeHighlight === "left" && (
-                    <div className="absolute inset-y-0 left-0 w-1/3 border-2 border-primary bg-primary/15" />
+                    <div className="absolute inset-y-0 left-0 w-1/3 rounded-md border border-primary bg-primary/15" />
                   )}
                   {edgeHighlight === "right" && (
-                    <div className="absolute inset-y-0 right-0 w-1/3 border-2 border-primary bg-primary/15" />
+                    <div className="absolute inset-y-0 right-0 w-1/3 rounded-md border border-primary bg-primary/15" />
                   )}
                   {edgeHighlight === "top" && (
-                    <div className="absolute inset-x-0 top-0 h-1/3 border-2 border-primary bg-primary/15" />
+                    <div className="absolute inset-x-0 top-0 h-1/3 rounded-md border border-primary bg-primary/15" />
                   )}
                   {edgeHighlight === "bottom" && (
-                    <div className="absolute inset-x-0 bottom-0 h-1/3 border-2 border-primary bg-primary/15" />
+                    <div className="absolute inset-x-0 bottom-0 h-1/3 rounded-md border border-primary bg-primary/15" />
                   )}
                   {centerHighlight && (
-                    <div className="absolute inset-0 border-2 border-dashed border-primary/60 bg-primary/10" />
+                    <div className="absolute inset-0 rounded-md border border-dashed border-primary/70 bg-primary/10" />
                   )}
                 </div>
               )}
